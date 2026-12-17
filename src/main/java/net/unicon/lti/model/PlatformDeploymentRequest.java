@@ -1,10 +1,12 @@
 package net.unicon.lti.model;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * The fields an admin can set when creating or updating a platform deployment, so a request body can't set the
- * key id or the linked contexts.
+ * key id or the linked contexts. The issuer, client id and OIDC endpoint are required, as they are in the database.
  */
-public record PlatformDeploymentRequest(String iss, String clientId, String oidcEndpoint, String jwksEndpoint,
+public record PlatformDeploymentRequest(@NotBlank String iss, @NotBlank String clientId, @NotBlank String oidcEndpoint, String jwksEndpoint,
                                         String oAuth2TokenUrl, String oAuth2TokenAud, String deploymentId) {
 
     public PlatformDeployment toEntity() {

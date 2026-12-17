@@ -1,7 +1,6 @@
 package net.unicon.lti.database;
 
 import lombok.RequiredArgsConstructor;
-import net.unicon.lti.config.ApplicationConfig;
 import net.unicon.lti.model.LtiContextEntity;
 import net.unicon.lti.model.LtiUserEntity;
 import net.unicon.lti.model.PlatformDeployment;
@@ -24,7 +23,6 @@ public class DatabasePreloadTest {
 
     static final Logger log = LoggerFactory.getLogger(DatabasePreloadTest.class);
 
-    private final ApplicationConfig applicationConfig;
 
     private final AllRepositories allRepositories;
 

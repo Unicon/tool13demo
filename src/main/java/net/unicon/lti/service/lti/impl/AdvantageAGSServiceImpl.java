@@ -1,3 +1,15 @@
+/**
+ * Copyright 2021 Unicon (R)
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package net.unicon.lti.service.lti.impl;
 
 import lombok.RequiredArgsConstructor;
@@ -82,7 +94,7 @@ public class AdvantageAGSServiceImpl implements AdvantageAGSService {
     public LineItems getLineItems(LTIToken LTIToken, LtiContextEntity context, boolean results, LTIToken resultsToken) throws ConnectionException {
         LineItems lineItems = new LineItems();
         try {
-            RestTemplate restTemplate = advantageConnectorHelper.createRestTemplate();
+            RestTemplate restTemplate = advantageConnectorHelper.sharedRestTemplate();
             //We add the token in the request with this.
             HttpEntity request = advantageConnectorHelper.createTokenizedRequestEntity(LTIToken, TextConstants.ALL_LINEITEMS_TYPE);
             //The URL to get the course contents is stored in the context (in our database) because it came
@@ -131,7 +143,7 @@ public class AdvantageAGSServiceImpl implements AdvantageAGSService {
     public boolean deleteLineItem(LTIToken LTIToken, LtiContextEntity context, String lineItemId) throws ConnectionException {
         String id = lineItemPathSegment(lineItemId);
         try {
-            RestTemplate restTemplate = advantageConnectorHelper.createRestTemplate();
+            RestTemplate restTemplate = advantageConnectorHelper.sharedRestTemplate();
             //We add the token in the request with this.
             HttpEntity request = advantageConnectorHelper.createTokenizedRequestEntity(LTIToken);
             //The URL to get the course contents is stored in the context (in our database) because it came
@@ -161,7 +173,7 @@ public class AdvantageAGSServiceImpl implements AdvantageAGSService {
         String id = lineItemPathSegment(lineItem.getId());
         LineItem resultlineItem;
         try {
-            RestTemplate restTemplate = advantageConnectorHelper.createRestTemplate();
+            RestTemplate restTemplate = advantageConnectorHelper.sharedRestTemplate();
             //We add the token in the request with this.
             HttpEntity<LineItem> request = advantageConnectorHelper.createTokenizedRequestEntity(LTIToken, lineItem, TextConstants.LINEITEM_TYPE);
             //The URL to get the course contents is stored in the context (in our database) because it came
@@ -193,7 +205,7 @@ public class AdvantageAGSServiceImpl implements AdvantageAGSService {
         String id = lineItemPathSegment(lineItemId);
         LineItem lineItem;
         try {
-            RestTemplate restTemplate = advantageConnectorHelper.createRestTemplate();
+            RestTemplate restTemplate = advantageConnectorHelper.sharedRestTemplate();
             //We add the token in the request with this.
             HttpEntity request = advantageConnectorHelper.createTokenizedRequestEntity(LTIToken, TextConstants.LINEITEM_TYPE);
             //The URL to get the course contents is stored in the context (in our database) because it came
@@ -234,7 +246,7 @@ public class AdvantageAGSServiceImpl implements AdvantageAGSService {
 
         LineItems resultLineItems = new LineItems();
         try {
-            RestTemplate restTemplate = advantageConnectorHelper.createRestTemplate();
+            RestTemplate restTemplate = advantageConnectorHelper.sharedRestTemplate();
             //We add the token in the request with this.
             HttpEntity<LineItem> request = advantageConnectorHelper.createTokenizedRequestEntity(LTIToken, lineItem, TextConstants.LINEITEM_TYPE);
             //The URL to get the course contents is stored in the context (in our database) because it came
@@ -265,7 +277,7 @@ public class AdvantageAGSServiceImpl implements AdvantageAGSService {
     public Results getResults(LTIToken LTITokenResults, LtiContextEntity context, String lineItemId) throws ConnectionException {
         Results results = new Results();
         try {
-            RestTemplate restTemplate = advantageConnectorHelper.createRestTemplate();
+            RestTemplate restTemplate = advantageConnectorHelper.sharedRestTemplate();
             //We add the token in the request with this.
             HttpEntity request = advantageConnectorHelper.createTokenizedRequestEntity(LTITokenResults, TextConstants.RESULTS_TYPE);
             //The URL to get the course contents is stored in the context (in our database) because it came
@@ -315,7 +327,7 @@ public class AdvantageAGSServiceImpl implements AdvantageAGSService {
     @Override
     public Results postScore(LTIToken lTITokenScores, LTIToken lTITokenResults, LtiContextEntity context, String lineItemId, Score score) throws ConnectionException {
         try {
-            RestTemplate restTemplate = advantageConnectorHelper.createRestTemplate();
+            RestTemplate restTemplate = advantageConnectorHelper.sharedRestTemplate();
             //We add the token in the request with this.
             HttpEntity<Score> request = advantageConnectorHelper.createTokenizedRequestEntity(lTITokenScores, score);
             //The URL to get the course contents is stored in the context (in our database) because it came
@@ -349,7 +361,7 @@ public class AdvantageAGSServiceImpl implements AdvantageAGSService {
 
     @Override
     public ResponseEntity<Void> postScore(LTIToken lTITokenScores, String lineItemId, Score score) {
-        RestTemplate restTemplate = advantageConnectorHelper.createRestTemplate();
+        RestTemplate restTemplate = advantageConnectorHelper.sharedRestTemplate();
 
         // Add the token and score to the request entity
         HttpEntity<Score> request = advantageConnectorHelper.createTokenizedRequestEntity(lTITokenScores, score);

@@ -4,7 +4,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 
 /**
  * The demo's content is launched as {target link uri}?link={tool link id}; launches from other
@@ -19,20 +21,27 @@ public final class LtiLinkUtils {
     }
 
     /**
-     * @return the tool link id named by the launch's target link URI, or null if it names none
+     * @return the target link URI that launches the given tool link, the reverse of {@link #linkParameter}
      */
-    public static String linkParameter(String targetLinkUri) {
+    public static String targetLinkUri(String localUrl, String toolLinkId) {
+        return localUrl + "/lti3?" + LINK_PARAMETER + "=" + URLEncoder.encode(toolLinkId, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * @return the tool link id named by the launch's target link URI, or empty if it names none
+     */
+    public static Optional<String> linkParameter(String targetLinkUri) {
         if (StringUtils.isBlank(targetLinkUri)) {
-            return null;
+            return Optional.empty();
         }
 
         try {
             String link = UriComponentsBuilder.fromUriString(targetLinkUri).build().getQueryParams().getFirst(LINK_PARAMETER);
 
-            return StringUtils.isBlank(link) ? null : URLDecoder.decode(link, StandardCharsets.UTF_8);
+            return StringUtils.isBlank(link) ? Optional.empty() : Optional.of(URLDecoder.decode(link, StandardCharsets.UTF_8));
         } catch (IllegalArgumentException e) {
             // not a URI we can read a link from
-            return null;
+            return Optional.empty();
         }
     }
 

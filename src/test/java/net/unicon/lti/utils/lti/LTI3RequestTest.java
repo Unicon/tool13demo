@@ -1,6 +1,5 @@
 package net.unicon.lti.utils.lti;
 
-import static org.mockito.ArgumentMatchers.anyString;
 import com.nimbusds.jose.KeySourceException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -552,6 +551,20 @@ public class LTI3RequestTest {
     }
 
     @Test
+    public void testPrevalidatedConstructorRequiresTheClaims() {
+        AssertionError error = Assertions.assertThrows(AssertionError.class,
+                () -> new LTI3Request(launchRequest("false"), ltiDataService, true, "1234", null));
+        assertEquals("the id_token claims cannot be null", error.getMessage());
+    }
+
+    @Test
+    public void testValidatingConstructorRequiresThePlatformJwks() {
+        AssertionError error = Assertions.assertThrows(AssertionError.class,
+                () -> new LTI3Request(launchRequest("false"), ltiDataService, null, true, "1234"));
+        assertEquals("PlatformJwks cannot be null", error.getMessage());
+    }
+
+    @Test
     public void testValidateAndRetrieveJWTClaimsUsesThePlatformJwks() throws Exception {
         PlatformDeployment deployment = new PlatformDeployment();
         deployment.setJwksEndpoint(JWKS_URL);
@@ -559,17 +572,16 @@ public class LTI3RequestTest {
         String plain = signedToken(launchClaims(SAMPLE_CLIENT_ID, LtiStrings.LTI_MESSAGE_TYPE_RESOURCE_LINK));
         String bracketed = signedToken(launchClaims("[" + SAMPLE_CLIENT_ID + "]", LtiStrings.LTI_MESSAGE_TYPE_RESOURCE_LINK));
 
-        try (MockedStatic<PlatformJwks> jwkSet = mockStatic(PlatformJwks.class)) {
-            jwkSet.when(() -> PlatformJwks.publicKey(anyString(), anyString())).thenReturn(platformKeys().getPublic());
+        PlatformJwks platformJwks = mock(PlatformJwks.class);
+        when(platformJwks.publicKey(JWKS_URL, KID)).thenReturn(platformKeys().getPublic());
 
-            Jws<Claims> result = bareRequest().validateAndRetrieveJWTClaims(ltiDataService, plain);
-            assertEquals(SAMPLE_USER, result.getPayload().getSubject());
-            assertEquals(NONCE, result.getPayload().get(LtiStrings.LTI_NONCE));
+        Jws<Claims> result = LTI3Request.validateAndRetrieveJWTClaims(ltiDataService, platformJwks, plain);
+        assertEquals(SAMPLE_USER, result.getPayload().getSubject());
+        assertEquals(NONCE, result.getPayload().get(LtiStrings.LTI_NONCE));
 
-            Jws<Claims> bracketedResult = bareRequest().validateAndRetrieveJWTClaims(ltiDataService, bracketed);
-            assertEquals(SAMPLE_USER, bracketedResult.getPayload().getSubject());
-            jwkSet.verify(() -> PlatformJwks.publicKey(JWKS_URL, KID), times(2));
-        }
+        Jws<Claims> bracketedResult = LTI3Request.validateAndRetrieveJWTClaims(ltiDataService, platformJwks, bracketed);
+        assertEquals(SAMPLE_USER, bracketedResult.getPayload().getSubject());
+        verify(platformJwks, times(2)).publicKey(JWKS_URL, KID);
         verify(platformDeploymentRepository, times(2)).findByIssAndClientId(SAMPLE_ISS, SAMPLE_CLIENT_ID);
     }
 
@@ -580,10 +592,9 @@ public class LTI3RequestTest {
         when(platformDeploymentRepository.findByIssAndClientId(SAMPLE_ISS, "[" + SAMPLE_CLIENT_ID)).thenReturn(List.of(deployment));
         String token = signedToken(launchClaims("[" + SAMPLE_CLIENT_ID, LtiStrings.LTI_MESSAGE_TYPE_RESOURCE_LINK));
 
-        try (MockedStatic<PlatformJwks> jwkSet = mockStatic(PlatformJwks.class)) {
-            jwkSet.when(() -> PlatformJwks.publicKey(anyString(), anyString())).thenReturn(platformKeys().getPublic());
-            assertEquals(SAMPLE_USER, bareRequest().validateAndRetrieveJWTClaims(ltiDataService, token).getPayload().getSubject());
-        }
+        PlatformJwks platformJwks = mock(PlatformJwks.class);
+        when(platformJwks.publicKey(JWKS_URL, KID)).thenReturn(platformKeys().getPublic());
+        assertEquals(SAMPLE_USER, LTI3Request.validateAndRetrieveJWTClaims(ltiDataService, platformJwks, token).getPayload().getSubject());
     }
 
     @Test
@@ -591,7 +602,9 @@ public class LTI3RequestTest {
         when(platformDeploymentRepository.findByIssAndClientId(SAMPLE_ISS, SAMPLE_CLIENT_ID)).thenReturn(List.of(new PlatformDeployment()));
         String token = signedToken(launchClaims(SAMPLE_CLIENT_ID, LtiStrings.LTI_MESSAGE_TYPE_RESOURCE_LINK));
 
-        Assertions.assertThrows(JwtException.class, () -> bareRequest().validateAndRetrieveJWTClaims(ltiDataService, token));
+        PlatformJwks platformJwks = mock(PlatformJwks.class);
+        Assertions.assertThrows(JwtException.class, () -> LTI3Request.validateAndRetrieveJWTClaims(ltiDataService, platformJwks, token));
+        verifyNoInteractions(platformJwks);
     }
 
     @Test
@@ -601,10 +614,9 @@ public class LTI3RequestTest {
         when(platformDeploymentRepository.findByIssAndClientId(SAMPLE_ISS, SAMPLE_CLIENT_ID)).thenReturn(List.of(deployment));
         String token = signedToken(launchClaims(SAMPLE_CLIENT_ID, LtiStrings.LTI_MESSAGE_TYPE_RESOURCE_LINK));
 
-        try (MockedStatic<PlatformJwks> jwkSet = mockStatic(PlatformJwks.class)) {
-            jwkSet.when(() -> PlatformJwks.publicKey(anyString(), anyString())).thenThrow(new KeySourceException("unreachable"));
-            Assertions.assertThrows(JwtException.class, () -> bareRequest().validateAndRetrieveJWTClaims(ltiDataService, token));
-        }
+        PlatformJwks platformJwks = mock(PlatformJwks.class);
+        when(platformJwks.publicKey(JWKS_URL, KID)).thenThrow(new KeySourceException("unreachable"));
+        Assertions.assertThrows(JwtException.class, () -> LTI3Request.validateAndRetrieveJWTClaims(ltiDataService, platformJwks, token));
     }
 
     @Test
@@ -643,6 +655,9 @@ public class LTI3RequestTest {
         when(dataService.getRepos()).thenReturn(allRepositories);
         ApplicationContext context = mock(ApplicationContext.class);
         when(context.getBean(LTIDataServiceImpl.class)).thenReturn(dataService);
+        PlatformJwks platformJwks = mock(PlatformJwks.class);
+        when(platformJwks.publicKey(JWKS_URL, KID)).thenReturn(platformKeys().getPublic());
+        when(context.getBean(PlatformJwks.class)).thenReturn(platformJwks);
         PlatformDeployment deployment = new PlatformDeployment();
         deployment.setJwksEndpoint(JWKS_URL);
         when(platformDeploymentRepository.findByIssAndClientId(SAMPLE_ISS, SAMPLE_CLIENT_ID)).thenReturn(List.of(deployment));
@@ -651,10 +666,8 @@ public class LTI3RequestTest {
         request.setParameter("id_token", signedToken(launchClaims(SAMPLE_CLIENT_ID, LtiStrings.LTI_MESSAGE_TYPE_RESOURCE_LINK)));
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
 
-        try (MockedStatic<ApplicationConfig> config = mockStatic(ApplicationConfig.class);
-             MockedStatic<PlatformJwks> jwkSet = mockStatic(PlatformJwks.class)) {
+        try (MockedStatic<ApplicationConfig> config = mockStatic(ApplicationConfig.class)) {
             config.when(ApplicationConfig::getContext).thenReturn(context);
-            jwkSet.when(() -> PlatformJwks.publicKey(anyString(), anyString())).thenReturn(platformKeys().getPublic());
 
             LTI3Request lti = LTI3Request.getInstanceOrDie("1234");
 

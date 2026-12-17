@@ -5,6 +5,8 @@ import net.unicon.lti.model.PlatformDeploymentRequest;
 import net.unicon.lti.repository.PlatformDeploymentRepository;
 import net.unicon.lti.service.lti.LTIJWTService;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +22,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 import java.util.ArrayList;
@@ -31,6 +34,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class ConfigurationControllerTest {
     private PlatformDeployment platformDeployment = new PlatformDeployment();
@@ -217,5 +223,38 @@ public class ConfigurationControllerTest {
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(Map.of("client_assertion", "client-assertion-jwt"), response.getBody());
+    }
+
+    @Test
+    public void testCreateRejectsMissingRequiredFields() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(configurationController).build();
+
+        mockMvc.perform(post("/config/").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"iss\":\"https://lms.com\",\"clientId\":\" \",\"deploymentId\":\"deploymentId\"}"))
+                .andExpect(status().isBadRequest());
+
+        Mockito.verifyNoInteractions(platformDeploymentRepository);
+    }
+
+    @Test
+    public void testUpdateRejectsMissingRequiredFields() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(configurationController).build();
+
+        mockMvc.perform(put("/config/1").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"clientId\":\"clientId\",\"oidcEndpoint\":\"https://lms.com/oidc\"}"))
+                .andExpect(status().isBadRequest());
+
+        Mockito.verifyNoInteractions(platformDeploymentRepository);
+    }
+
+    @Test
+    public void testCreateAcceptsTheRequiredFields() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(configurationController).build();
+        when(platformDeploymentRepository.findByIssAndClientIdAndDeploymentId("https://lms.com", "clientId", "deploymentId")).thenReturn(List.of());
+        when(platformDeploymentRepository.save(any(PlatformDeployment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(post("/config/").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"iss\":\"https://lms.com\",\"clientId\":\"clientId\",\"oidcEndpoint\":\"https://lms.com/oidc\",\"deploymentId\":\"deploymentId\"}"))
+                .andExpect(status().isCreated());
     }
 }

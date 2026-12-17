@@ -1,7 +1,6 @@
 package net.unicon.lti.service.lti;
 
-import static org.mockito.ArgumentMatchers.anyString;
-import com.nimbusds.jose.KeySourceException;
+import net.unicon.lti.utils.lti.JwksTestServer;
 import net.unicon.lti.utils.lti.PlatformJwks;
 import com.google.common.collect.Iterables;
 import io.jsonwebtoken.Claims;
@@ -19,7 +18,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
 import org.mockito.MockitoAnnotations;
 
 import java.security.KeyPair;
@@ -34,7 +32,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class LTIJWTServiceImplTest {
@@ -42,7 +39,6 @@ public class LTIJWTServiceImplTest {
     private static final String ISS = "https://platform.example.com";
     private static final String CLIENT_ID = "client-1";
     private static final String KID = "platform-kid";
-    private static final String JWKS_URL = "https://platform.example.com/jwks";
 
     private static KeyPair toolKeys;
     private static KeyPair otherKeys;
@@ -70,7 +66,7 @@ public class LTIJWTServiceImplTest {
         when(ltiDataService.getRepos()).thenReturn(repos);
         when(ltiDataService.getOwnPrivateKey()).thenReturn(privatePem(toolKeys));
         when(ltiDataService.getOwnPublicKey()).thenReturn(publicPem(toolKeys));
-        service = new LTIJWTServiceImpl(ltiDataService);
+        service = new LTIJWTServiceImpl(ltiDataService, new PlatformJwks());
     }
 
     private static String privatePem(KeyPair keys) {
@@ -142,11 +138,10 @@ public class LTIJWTServiceImplTest {
 
     @Test
     public void validateJWTUsesTheKeyFromThePlatformJwks() throws Exception {
-        deploymentWithJwks(JWKS_URL);
         String jwt = token(otherKeys, inOneHour());
 
-        try (MockedStatic<PlatformJwks> jwkSet = mockStatic(PlatformJwks.class)) {
-            jwkSet.when(() -> PlatformJwks.publicKey(anyString(), anyString())).thenReturn(otherKeys.getPublic());
+        try (JwksTestServer jwks = JwksTestServer.serving(otherKeys.getPublic(), KID)) {
+            deploymentWithJwks(jwks.url());
             Jws<Claims> jws = service.validateJWT(jwt, CLIENT_ID);
             assertEquals("user-1", jws.getPayload().getSubject());
             assertEquals(CLIENT_ID, Iterables.getOnlyElement(jws.getPayload().getAudience()));
@@ -166,21 +161,26 @@ public class LTIJWTServiceImplTest {
     }
 
     @Test
-    public void validateJWTFailsWhenTheJwksCannotBeLoaded() {
-        deploymentWithJwks(JWKS_URL);
+    public void validateJWTFailsWhenTheJwksCannotBeLoaded() throws Exception {
+        deploymentWithJwks(JwksTestServer.unreachableUrl());
         String jwt = token(otherKeys, inOneHour());
-        try (MockedStatic<PlatformJwks> jwkSet = mockStatic(PlatformJwks.class)) {
-            jwkSet.when(() -> PlatformJwks.publicKey(anyString(), anyString())).thenThrow(new KeySourceException("unreachable"));
+        assertThrows(JwtException.class, () -> service.validateJWT(jwt, CLIENT_ID));
+    }
+
+    @Test
+    public void validateJWTFailsWhenTheKidIsNotInTheJwks() throws Exception {
+        String jwt = token(otherKeys, inOneHour());
+        try (JwksTestServer jwks = JwksTestServer.serving(otherKeys.getPublic(), "some-other-kid")) {
+            deploymentWithJwks(jwks.url());
             assertThrows(JwtException.class, () -> service.validateJWT(jwt, CLIENT_ID));
         }
     }
 
     @Test
-    public void validateJWTFailsWhenTheKidIsNotInTheJwks() throws Exception {
-        deploymentWithJwks(JWKS_URL);
-        String jwt = token(otherKeys, inOneHour());
-        try (MockedStatic<PlatformJwks> jwkSet = mockStatic(PlatformJwks.class)) {
-            jwkSet.when(() -> PlatformJwks.publicKey(anyString(), anyString())).thenReturn(null);
+    public void validateJWTRejectsATokenSignedWithAnotherKey() throws Exception {
+        String jwt = token(toolKeys, inOneHour());
+        try (JwksTestServer jwks = JwksTestServer.serving(otherKeys.getPublic(), KID)) {
+            deploymentWithJwks(jwks.url());
             assertThrows(JwtException.class, () -> service.validateJWT(jwt, CLIENT_ID));
         }
     }

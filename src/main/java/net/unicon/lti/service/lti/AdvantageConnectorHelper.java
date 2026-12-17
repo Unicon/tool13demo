@@ -35,7 +35,8 @@ public interface AdvantageConnectorHelper {
     //The platformDeployment has the URL to ask for the token.
     LTIToken getToken(PlatformDeployment platformDeployment, String scope) throws ConnectionException;
 
-    RestTemplate createRestTemplate();
+    // one RestTemplate shared by every caller, so don't add converters or interceptors to it
+    RestTemplate sharedRestTemplate();
 
     String nextPage(HttpHeaders headers);
 }

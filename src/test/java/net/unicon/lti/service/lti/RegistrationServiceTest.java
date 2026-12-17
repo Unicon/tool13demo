@@ -2,7 +2,10 @@ package net.unicon.lti.service.lti;
 
 import org.springframework.test.util.ReflectionTestUtils;
 import ch.qos.logback.classic.Level;
+import java.util.List;
 import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import net.unicon.lti.exceptions.ConnectionException;
 import net.unicon.lti.exceptions.RegistrationException;
 import net.unicon.lti.model.PlatformDeployment;
@@ -34,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -141,17 +145,27 @@ public class RegistrationServiceTest {
     public void testCallDynamicRegistrationLogsTheRequestWhenDebugging() throws ConnectionException {
         Logger logger = (Logger) LoggerFactory.getLogger(RegistrationServiceImpl.class);
         Level previous = logger.getLevel();
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
         logger.setLevel(Level.DEBUG);
         try {
             ToolConfigurationACKDTO ack = new ToolConfigurationACKDTO();
             ack.setClient_id("debug-client");
             when(restTemplate.exchange(eq(TEST_REGISTRATION_ENDPOINT), eq(HttpMethod.POST), any(), eq(ToolConfigurationACKDTO.class)))
                     .thenReturn(new ResponseEntity<>(ack, HttpStatus.CREATED));
+            ToolRegistrationDTO registration = new ToolRegistrationDTO();
+            registration.setApplication_type("web");
 
-            ToolConfigurationACKDTO answer = registrationService.callDynamicRegistration("token", new ToolRegistrationDTO(), TEST_REGISTRATION_ENDPOINT);
+            ToolConfigurationACKDTO answer = registrationService.callDynamicRegistration("secret-registration-token", registration, TEST_REGISTRATION_ENDPOINT);
 
             assertEquals("debug-client", answer.getClient_id());
+            List<String> messages = appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
+            assertTrue(messages.stream().anyMatch(m -> m.contains("\"application_type\":\"web\"")), "the request body is logged");
+            assertTrue(messages.stream().anyMatch(m -> m.contains(TEST_REGISTRATION_ENDPOINT)), "the endpoint is logged");
+            assertTrue(messages.stream().noneMatch(m -> m.contains("secret-registration-token")), "the token is never logged");
         } finally {
+            logger.detachAppender(appender);
             logger.setLevel(previous);
         }
     }
@@ -160,6 +174,9 @@ public class RegistrationServiceTest {
     public void testCallDynamicRegistrationWithoutDebugLogging() throws ConnectionException {
         Logger logger = (Logger) LoggerFactory.getLogger(RegistrationServiceImpl.class);
         Level previous = logger.getLevel();
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
         logger.setLevel(Level.INFO);
         try {
             ToolConfigurationACKDTO ack = new ToolConfigurationACKDTO();
@@ -168,7 +185,9 @@ public class RegistrationServiceTest {
                     .thenReturn(new ResponseEntity<>(ack, HttpStatus.OK));
 
             assertEquals("quiet-client", registrationService.callDynamicRegistration(null, new ToolRegistrationDTO(), TEST_REGISTRATION_ENDPOINT).getClient_id());
+            assertTrue(appender.list.isEmpty(), "nothing is logged below DEBUG on success");
         } finally {
+            logger.detachAppender(appender);
             logger.setLevel(previous);
         }
     }

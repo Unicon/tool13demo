@@ -305,7 +305,7 @@ public class AdvantageConnectorHelperTest {
         int converters = tokenClient.getMessageConverters().size();
         assertThrows(ConnectionException.class, () -> advantageConnectorHelper.getToken(platformDeployment, "the-scope"));
 
-        assertNotSame(advantageConnectorHelper.createRestTemplate(), tokenClient);
+        assertNotSame(advantageConnectorHelper.sharedRestTemplate(), tokenClient);
         assertSame(tokenClient, ReflectionTestUtils.getField(advantageConnectorHelper, "restTemplate"));
         assertInstanceOf(BufferingClientHttpRequestFactory.class, tokenClient.getRequestFactory());
         assertTrue(tokenClient.getMessageConverters().stream()
@@ -394,12 +394,12 @@ public class AdvantageConnectorHelperTest {
 
     @Test
     public void testCreateRestTemplateIsShared() {
-        assertSame(advantageConnectorHelper.createRestTemplate(), advantageConnectorHelper.createRestTemplate());
+        assertSame(advantageConnectorHelper.sharedRestTemplate(), advantageConnectorHelper.sharedRestTemplate());
     }
 
     @Test
     public void testCreateRestTemplateUsesBufferingRequestFactory() {
-        RestTemplate created = advantageConnectorHelper.createRestTemplate();
+        RestTemplate created = advantageConnectorHelper.sharedRestTemplate();
 
         assertInstanceOf(BufferingClientHttpRequestFactory.class, created.getRequestFactory());
     }

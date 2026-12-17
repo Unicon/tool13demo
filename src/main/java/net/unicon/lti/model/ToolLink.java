@@ -22,7 +22,7 @@ public class ToolLink extends BaseEntity {
     private String title;
     @Getter
     @Setter
-    @Basic
+    @Lob
     private String description;
     @Getter
     @Setter

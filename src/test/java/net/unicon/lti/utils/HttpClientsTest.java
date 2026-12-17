@@ -1,12 +1,26 @@
 package net.unicon.lti.utils;
 
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.BufferingClientHttpRequestFactory;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.RestTemplate;
 
+import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -28,8 +42,42 @@ public class HttpClientsTest {
 
     @Test
     public void testTimeouts() {
-        assertEquals(Duration.ofSeconds(10), HttpClients.CONNECT_TIMEOUT);
-        assertEquals(Duration.ofSeconds(30), HttpClients.READ_TIMEOUT);
+        for (HttpClient client : List.of(HttpClients.REDIRECTING_CLIENT, HttpClients.NON_REDIRECTING_CLIENT)) {
+            assertEquals(Optional.of(Duration.ofSeconds(10)), client.connectTimeout());
+            assertEquals(Duration.ofSeconds(30),
+                ReflectionTestUtils.getField(HttpClients.jdkRequestFactory(client), "readTimeout"));
+        }
+    }
+
+    @Test
+    public void testOnlyGetRequestsFollowRedirects() throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/moved", exchange -> {
+            exchange.getResponseHeaders().add("Location", "/target");
+            exchange.sendResponseHeaders(302, -1);
+            exchange.close();
+        });
+        server.createContext("/target", exchange -> {
+            byte[] body = exchange.getRequestMethod().getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+        try {
+            RestTemplate restTemplate = HttpClients.restTemplate();
+            String moved = "http://localhost:" + server.getAddress().getPort() + "/moved";
+
+            ResponseEntity<String> get = restTemplate.exchange(moved, HttpMethod.GET, null, String.class);
+            assertEquals(HttpStatus.OK, get.getStatusCode());
+            assertEquals("GET", get.getBody());
+
+            ResponseEntity<String> post = restTemplate.exchange(moved, HttpMethod.POST, new HttpEntity<>("score"), String.class);
+            assertEquals(HttpStatus.FOUND, post.getStatusCode());
+            assertEquals("/target", post.getHeaders().getFirst(HttpHeaders.LOCATION));
+        } finally {
+            server.stop(0);
+        }
     }
 
     @Test

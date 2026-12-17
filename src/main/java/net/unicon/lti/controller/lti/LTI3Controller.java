@@ -1,3 +1,15 @@
+/**
+ * Copyright 2021 Unicon (R)
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package net.unicon.lti.controller.lti;
 
 import net.unicon.lti.utils.lti.LtiLinkUtils;
@@ -22,7 +34,6 @@ import net.unicon.lti.service.lti.LTIJWTService;
 import net.unicon.lti.utils.LtiStrings;
 import net.unicon.lti.utils.TextConstants;
 import net.unicon.lti.utils.lti.LTI3Request;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
@@ -180,8 +191,8 @@ public class LTI3Controller {
             // processing it here to generate the right answer.
             if (ltiDataService.getDemoMode()) {
                 model.addAttribute("lti3Request", lti3Request);
-                String link = LtiLinkUtils.linkParameter(lti3Request.getLtiTargetLinkUrl());
-                if (StringUtils.isNotBlank(link)) {
+                String link = LtiLinkUtils.linkParameter(lti3Request.getLtiTargetLinkUrl()).orElse(null);
+                if (link != null) {
                     List<LtiLinkEntity> linkEntity = ltiLinkRepository.findByLtiLinkIdAndToolLinkToolLinkIdAndContext(lti3Request.getLtiLinkId(), link, lti3Request.getContext());
                     log.debug("Searching for link " + link + " in the context Key " + lti3Request.getContext().getContextKey() + " And id " + lti3Request.getContext().getContextId());
                     if (linkEntity.size() > 0) {

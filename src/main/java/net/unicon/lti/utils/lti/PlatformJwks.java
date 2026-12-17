@@ -10,6 +10,7 @@ import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.nimbusds.jose.util.DefaultResourceRetriever;
 import net.unicon.lti.utils.HttpClients;
+import org.springframework.stereotype.Component;
 
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -24,38 +25,27 @@ import java.util.concurrent.ConcurrentHashMap;
  * own schedule, and early when a token names a key it doesn't have yet, which is how a platform
  * rotating its keys gets picked up.
  */
-public final class PlatformJwks {
+@Component
+public class PlatformJwks {
 
     // the largest key set accepted, well above any real platform's
     private static final int SIZE_LIMIT = 512 * 1024;
 
-    private static final Map<String, JWKSource<SecurityContext>> SOURCES = new ConcurrentHashMap<>();
-
-    private PlatformJwks() {
-        throw new IllegalStateException("Utility class");
-    }
+    private final Map<String, JWKSource<SecurityContext>> sources = new ConcurrentHashMap<>();
 
     /**
      * @return the platform's public key with this key ID, or null if it has none
      */
-    public static Key publicKey(String jwksEndpoint, String keyId) throws JOSEException, MalformedURLException {
+    public Key publicKey(String jwksEndpoint, String keyId) throws JOSEException, MalformedURLException {
         if (keyId == null) {
             return null;
         }
 
-        JWKSource<SecurityContext> source = SOURCES.get(jwksEndpoint);
-
-        if (source == null) {
-            source = SOURCES.computeIfAbsent(jwksEndpoint, PlatformJwks::createSource);
-        }
+        JWKSource<SecurityContext> source = sources.computeIfAbsent(jwksEndpoint, PlatformJwks::createSource);
 
         List<JWK> keys = source.get(new JWKSelector(new JWKMatcher.Builder().keyID(keyId).build()), null);
 
         return keys.isEmpty() ? null : ((AsymmetricJWK) keys.get(0)).toPublicKey();
-    }
-
-    static void clear() {
-        SOURCES.clear();
     }
 
     private static JWKSource<SecurityContext> createSource(String jwksEndpoint) {

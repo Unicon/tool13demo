@@ -216,6 +216,8 @@ public class LTI3OAuthProviderProcessingFilterStateNonceCheckedTest {
         when(ltijwtService.validateJWT(ID_TOKEN, CLIENT_ID)).thenReturn(idTokenJws);
 
         try (MockedConstruction<LTI3Request> constructed = Mockito.mockConstruction(LTI3Request.class, (mock, context) -> {
+            // the request is built from the claims validated here, not by validating the id_token again
+            assertSame(idTokenJws, context.arguments().get(4));
             when(mock.isLoaded()).thenReturn(true);
             when(mock.isComplete()).thenReturn(true);
             when(mock.getLtiMessageType()).thenReturn("LtiResourceLinkRequest");

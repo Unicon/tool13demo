@@ -52,12 +52,12 @@ public class DatabasePreloadingTest {
     }
 
     private DatabasePreload preload() {
-        return new DatabasePreload(null, ltiUserRepository, platformDeploymentRepository, platformDeploymentResourceService, ltiUserEntityResourceService);
+        return new DatabasePreload(ltiUserRepository, platformDeploymentRepository, platformDeploymentResourceService, ltiUserEntityResourceService);
     }
 
     private DatabasePreloadTest preloadTest() {
         AllRepositories repos = new AllRepositories(null, ltiContextRepository, null, null, null, null, ltiUserRepository, platformDeploymentRepository, null, null);
-        return new DatabasePreloadTest(null, repos, platformDeploymentResourceServiceTest, ltiUserEntityResourceServiceTest, ltiContextEntityResourceServiceTest);
+        return new DatabasePreloadTest(repos, platformDeploymentResourceServiceTest, ltiUserEntityResourceServiceTest, ltiContextEntityResourceServiceTest);
     }
 
     @Test

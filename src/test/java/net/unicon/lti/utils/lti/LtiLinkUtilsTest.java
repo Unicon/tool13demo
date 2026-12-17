@@ -4,46 +4,59 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class LtiLinkUtilsTest {
 
     @Test
     public void testReadsTheLinkParameter() {
-        assertEquals("1234", LtiLinkUtils.linkParameter("https://bob.anteater-ruler.ts.net/lti3?link=1234"));
+        assertEquals(Optional.of("1234"), LtiLinkUtils.linkParameter("https://tool.example.com/lti3?link=1234"));
     }
 
     @Test
     public void testReadsTheLinkAmongOtherParameters() {
-        assertEquals("1234", LtiLinkUtils.linkParameter("https://tool.example.com/lti3?a=1&link=1234&b=2"));
+        assertEquals(Optional.of("1234"), LtiLinkUtils.linkParameter("https://tool.example.com/lti3?a=1&link=1234&b=2"));
     }
 
     @Test
     public void testDecodesTheLink() {
-        assertEquals("a b/c", LtiLinkUtils.linkParameter("https://tool.example.com/lti3?link=a%20b%2Fc"));
+        assertEquals(Optional.of("a b/c"), LtiLinkUtils.linkParameter("https://tool.example.com/lti3?link=a%20b%2Fc"));
     }
 
     @Test
     public void testNoLinkParameter() {
-        // the old substring parsing turned this into "://bob.anteater-ruler.ts.net/lti3"
-        assertNull(LtiLinkUtils.linkParameter("https://bob.anteater-ruler.ts.net/lti3"));
-        assertNull(LtiLinkUtils.linkParameter("https://tool.example.com/lti3?other=1"));
-        assertNull(LtiLinkUtils.linkParameter("https://tool.example.com/lti3?link="));
+        // the old substring parsing turned this into "://tool.example.com/lti3"
+        assertEquals(Optional.empty(), LtiLinkUtils.linkParameter("https://tool.example.com/lti3"));
+        assertEquals(Optional.empty(), LtiLinkUtils.linkParameter("https://tool.example.com/lti3?other=1"));
+        assertEquals(Optional.empty(), LtiLinkUtils.linkParameter("https://tool.example.com/lti3?link="));
     }
 
     @Test
     public void testNoTargetLinkUri() {
-        assertNull(LtiLinkUtils.linkParameter(null));
-        assertNull(LtiLinkUtils.linkParameter(" "));
+        assertEquals(Optional.empty(), LtiLinkUtils.linkParameter(null));
+        assertEquals(Optional.empty(), LtiLinkUtils.linkParameter(" "));
     }
 
     @Test
     public void testUnreadableUri() {
-        assertNull(LtiLinkUtils.linkParameter("https://tool.example.com/lti3?link=%zz"));
+        assertEquals(Optional.empty(), LtiLinkUtils.linkParameter("https://tool.example.com/lti3?link=%zz"));
+    }
+
+    @Test
+    public void testTargetLinkUriEncodesTheLink() {
+        assertEquals("https://tool.example.com/lti3?link=1234", LtiLinkUtils.targetLinkUri("https://tool.example.com", "1234"));
+        assertEquals("https://tool.example.com/lti3?link=a+b%2Fc%26d", LtiLinkUtils.targetLinkUri("https://tool.example.com", "a b/c&d"));
+    }
+
+    @Test
+    public void testTargetLinkUriRoundTrips() {
+        for (String id : new String[] {"1234", "a b/c&d", "100%", "ñ=?"}) {
+            assertEquals(Optional.of(id), LtiLinkUtils.linkParameter(LtiLinkUtils.targetLinkUri("https://tool.example.com", id)));
+        }
     }
 
     @Test

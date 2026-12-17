@@ -9,18 +9,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.OutputStream;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.InvocationTargetException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.NoSuchAlgorithmException;
 import java.security.interfaces.RSAPublicKey;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -29,6 +28,8 @@ public class PlatformJwksTest {
     private static final String KID = "platform-key";
 
     private final AtomicInteger requests = new AtomicInteger();
+    private final AtomicReference<byte[]> servedJwks = new AtomicReference<>();
+    private final PlatformJwks platformJwks = new PlatformJwks();
 
     private HttpServer server;
     private KeyPair keys;
@@ -36,15 +37,13 @@ public class PlatformJwksTest {
 
     @BeforeEach
     public void setUp() throws Exception {
-        PlatformJwks.clear();
-        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
-        generator.initialize(2048);
-        keys = generator.generateKeyPair();
-        byte[] jwks = new JWKSet(new RSAKey.Builder((RSAPublicKey) keys.getPublic()).keyID(KID).build()).toString().getBytes(StandardCharsets.UTF_8);
+        keys = newKeyPair();
+        servedJwks.set(jwks(keys, KID));
 
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/jwks", exchange -> {
             requests.incrementAndGet();
+            byte[] jwks = servedJwks.get();
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, jwks.length);
             try (OutputStream body = exchange.getResponseBody()) {
@@ -58,32 +57,43 @@ public class PlatformJwksTest {
     @AfterEach
     public void tearDown() {
         server.stop(0);
-        PlatformJwks.clear();
     }
 
     @Test
     public void testReturnsThePlatformKeyAndCachesTheKeySet() throws Exception {
-        assertEquals(keys.getPublic(), PlatformJwks.publicKey(jwksUrl, KID));
-        assertEquals(keys.getPublic(), PlatformJwks.publicKey(jwksUrl, KID));
-        assertEquals(keys.getPublic(), PlatformJwks.publicKey(jwksUrl, KID));
+        assertEquals(keys.getPublic(), platformJwks.publicKey(jwksUrl, KID));
+        assertEquals(keys.getPublic(), platformJwks.publicKey(jwksUrl, KID));
+        assertEquals(keys.getPublic(), platformJwks.publicKey(jwksUrl, KID));
 
         assertEquals(1, requests.get());
     }
 
     @Test
+    public void testPicksUpARotatedKey() throws Exception {
+        assertEquals(keys.getPublic(), platformJwks.publicKey(jwksUrl, KID));
+
+        // the platform rotates: the old key is gone and a token arrives signed with the new one
+        KeyPair rotated = newKeyPair();
+        servedJwks.set(jwks(rotated, "rotated-key"));
+
+        assertEquals(rotated.getPublic(), platformJwks.publicKey(jwksUrl, "rotated-key"));
+        assertEquals(2, requests.get());
+    }
+
+    @Test
     public void testUnknownKeyIdReturnsNull() throws Exception {
-        assertNull(PlatformJwks.publicKey(jwksUrl, "rotated-away"));
+        assertNull(platformJwks.publicKey(jwksUrl, "rotated-away"));
     }
 
     @Test
     public void testMissingKeyIdReturnsNullWithoutFetching() throws Exception {
-        assertNull(PlatformJwks.publicKey(jwksUrl, null));
+        assertNull(platformJwks.publicKey(jwksUrl, null));
         assertEquals(0, requests.get());
     }
 
     @Test
     public void testInvalidEndpoint() {
-        assertThrows(IllegalArgumentException.class, () -> PlatformJwks.publicKey("not a url", KID));
+        assertThrows(IllegalArgumentException.class, () -> platformJwks.publicKey("not a url", KID));
     }
 
     @Test
@@ -93,16 +103,18 @@ public class PlatformJwksTest {
             closedPort = socket.getLocalPort();
         }
 
-        assertThrows(JOSEException.class, () -> PlatformJwks.publicKey("http://127.0.0.1:" + closedPort + "/jwks", KID));
+        assertThrows(JOSEException.class, () -> platformJwks.publicKey("http://127.0.0.1:" + closedPort + "/jwks", KID));
     }
 
-    @Test
-    public void testCannotBeInstantiated() throws Exception {
-        Constructor<PlatformJwks> constructor = PlatformJwks.class.getDeclaredConstructor();
-        constructor.setAccessible(true);
+    private static KeyPair newKeyPair() throws NoSuchAlgorithmException {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+        generator.initialize(2048);
+        return generator.generateKeyPair();
+    }
 
-        InvocationTargetException exception = assertThrows(InvocationTargetException.class, constructor::newInstance);
-        assertInstanceOf(IllegalStateException.class, exception.getCause());
+    private static byte[] jwks(KeyPair keyPair, String keyId) {
+        return new JWKSet(new RSAKey.Builder((RSAPublicKey) keyPair.getPublic()).keyID(keyId).build())
+            .toString().getBytes(StandardCharsets.UTF_8);
     }
 
 }

@@ -64,7 +64,7 @@ public class AdvantageAGSServiceTest {
     public void setUp() {
         MockitoAnnotations.openMocks(this);
         advantageAGSService = new AdvantageAGSServiceImpl(advantageConnectorHelper, exceptionMessageGenerator);
-        when(advantageConnectorHelper.createRestTemplate()).thenReturn(restTemplate);
+        when(advantageConnectorHelper.sharedRestTemplate()).thenReturn(restTemplate);
         when(exceptionMessageGenerator.exceptionMessage(anyString(), any(Exception.class)))
                 .thenAnswer(inv -> inv.getArgument(0) + " | " + ((Exception) inv.getArgument(1)).getMessage());
         token = token("lineitem-token");
@@ -429,14 +429,14 @@ public class AdvantageAGSServiceTest {
             LTIToken ltiToken = new LTIToken();
             ltiToken.setAccess_token("test-scores-token");
             Score score = new Score();
-            when(advantageConnectorHelper.createRestTemplate()).thenReturn(restTemplate);
+            when(advantageConnectorHelper.sharedRestTemplate()).thenReturn(restTemplate);
             HttpEntity<Score> httpEntity = new HttpEntity<>(score);
             when(advantageConnectorHelper.createTokenizedRequestEntity(ltiToken, score)).thenReturn(httpEntity);
             ResponseEntity<Void> responseEntity = new ResponseEntity<>(HttpStatus.OK);
             when(restTemplate.exchange(anyString(), eq(HttpMethod.POST), eq(httpEntity), eq(Void.class))).thenReturn(responseEntity);
 
             ResponseEntity<Void> response = advantageAGSService.postScore(ltiToken, "https://lms.com/line_item/456", score);
-            verify(advantageConnectorHelper).createRestTemplate();
+            verify(advantageConnectorHelper).sharedRestTemplate();
             verify(advantageConnectorHelper).createTokenizedRequestEntity(ltiToken, score);
             verify(restTemplate).exchange(eq("https://lms.com/line_item/456/scores"), eq(HttpMethod.POST), eq(httpEntity), eq(Void.class));
             assertEquals(response, responseEntity);
@@ -463,7 +463,7 @@ public class AdvantageAGSServiceTest {
         LTIToken ltiToken = new LTIToken();
         ltiToken.setAccess_token("test-scores-token");
         Score score = new Score();
-        when(advantageConnectorHelper.createRestTemplate()).thenReturn(restTemplate);
+        when(advantageConnectorHelper.sharedRestTemplate()).thenReturn(restTemplate);
         HttpEntity<Score> httpEntity = new HttpEntity<>(score);
         when(advantageConnectorHelper.createTokenizedRequestEntity(ltiToken, score)).thenReturn(httpEntity);
         when(restTemplate.exchange(anyString(), eq(HttpMethod.POST), eq(httpEntity), eq(Void.class))).thenThrow(RestClientException.class);
@@ -472,7 +472,7 @@ public class AdvantageAGSServiceTest {
             advantageAGSService.postScore(ltiToken, "https://lms.com/line_item/456", score);
         });
 
-        verify(advantageConnectorHelper).createRestTemplate();
+        verify(advantageConnectorHelper).sharedRestTemplate();
         verify(advantageConnectorHelper).createTokenizedRequestEntity(ltiToken, score);
         verify(restTemplate).exchange(anyString(), eq(HttpMethod.POST), eq(httpEntity), eq(Void.class));
         verify(exceptionMessageGenerator, never()).exceptionMessage(any(String.class), any(Exception.class));

@@ -54,7 +54,7 @@ public class AdvantageMembershipServiceTest {
     public void setUp() {
         MockitoAnnotations.openMocks(this);
         advantageMembershipService = new AdvantageMembershipServiceImpl(advantageConnectorHelper, exceptionMessageGenerator);
-        when(advantageConnectorHelper.createRestTemplate()).thenReturn(restTemplate);
+        when(advantageConnectorHelper.sharedRestTemplate()).thenReturn(restTemplate);
         when(exceptionMessageGenerator.exceptionMessage(anyString(), any(Exception.class)))
                 .thenAnswer(inv -> inv.getArgument(0) + " | " + ((Exception) inv.getArgument(1)).getMessage());
         token = new LTIToken();

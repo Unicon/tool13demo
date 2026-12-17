@@ -1,3 +1,15 @@
+/**
+ * Copyright 2021 Unicon (R)
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package net.unicon.lti.service.lti.impl;
 
 import lombok.RequiredArgsConstructor;
@@ -17,6 +29,7 @@ import net.unicon.lti.service.lti.DeepLinkService;
 import net.unicon.lti.service.lti.LTIDataService;
 import net.unicon.lti.utils.LtiStrings;
 import net.unicon.lti.utils.TextConstants;
+import net.unicon.lti.utils.lti.LtiLinkUtils;
 import net.unicon.lti.utils.oauth.OAuthUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.slf4j.Logger;
@@ -119,7 +132,7 @@ public class DeepLinkServiceImpl implements DeepLinkService {
 
         deepLink.put(LtiStrings.DEEP_LINK_TYPE, LtiStrings.DEEP_LINK_LTIRESOURCELINK);
         deepLink.put(LtiStrings.DEEP_LINK_TITLE, toolLink.getTitle());
-        deepLink.put(LtiStrings.DEEP_LINK_URL, localUrl + "/lti3?link=" + toolLink.getToolLinkId());
+        deepLink.put(LtiStrings.DEEP_LINK_URL, LtiLinkUtils.targetLinkUri(localUrl, toolLink.getToolLinkId()));
         if (toolLink.getIsAssignment()){
             deepLink.put("lineItem", lineItem(toolLink));
         }

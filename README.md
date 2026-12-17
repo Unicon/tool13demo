@@ -22,7 +22,7 @@ Everyday Use
 
 Build
 -----
-This runs the unit tests and produces a lti13demo.jar file in the *target* directory
+This runs the unit tests and produces a lti13demo-0.2-SNAPSHOT.jar file in the *target* directory
 
     mvn clean install
 
@@ -52,7 +52,7 @@ Prerequisites
 Creating the database
 ---------------------
 Connect to your mysql server and use your values on YOURDATABASE, YOURDATABASEUSERNAME, YOURDATABASEUSERPASSWORD Set the right
-values in the properties file. This code was last tested with MySQL 8.0.45 and MySQL Connector/J 9.7.0.
+values in the properties file. This code was last tested with MySQL 8.0.45, MySQL Connector/J 26.10.0 and Spring Boot 4.2.0.
 
 `mysql> create database YOURDATABASE DEFAULT CHARACTER SET utf8 ; Query OK, 1 row affected (0.00 sec)`
 

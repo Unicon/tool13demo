@@ -1,3 +1,15 @@
+/**
+ * Copyright 2021 Unicon (R)
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package net.unicon.lti.utils.lti;
 
 import com.google.common.collect.Iterables;
@@ -197,14 +209,16 @@ public class LTI3Request {
         if (ltiRequest == null) {
             log.debug("No LTIRequest found, attempting to create one for the current request");
             LTIDataService ltiDataService = null;
+            PlatformJwks platformJwks = null;
             try {
                 ltiDataService = ApplicationConfig.getContext().getBean(LTIDataServiceImpl.class);
+                platformJwks = ApplicationConfig.getContext().getBean(PlatformJwks.class);
             } catch (Exception e) {
                 log.warn("Unable to get the LTIDataService, initializing the LTIRequest without it");
             }
             try {
                 if (ltiDataService != null) {
-                    ltiRequest = new LTI3Request(req, ltiDataService, true, linkId, null);
+                    ltiRequest = new LTI3Request(req, ltiDataService, platformJwks, true, linkId);
                 } else { //THIS SHOULD NOT HAPPEN
                     throw new IllegalStateException("Error internal, no Dataservice available: " + req);
                 }
@@ -218,7 +232,15 @@ public class LTI3Request {
         return ltiRequest;
     }
 
-    protected Jws<Claims> validateAndRetrieveJWTClaims(LTIDataService ltiDataService, String jwt) {
+    private static Jws<Claims> validatedClaims(HttpServletRequest request, LTIDataService ltiDataService, PlatformJwks platformJwks) {
+        if (request == null) throw new AssertionError("cannot make an LtiRequest without a request");
+        if (ltiDataService == null) throw new AssertionError("LTIDataService cannot be null");
+        if (platformJwks == null) throw new AssertionError("PlatformJwks cannot be null");
+
+        return validateAndRetrieveJWTClaims(ltiDataService, platformJwks, request.getParameter("id_token"));
+    }
+
+    static Jws<Claims> validateAndRetrieveJWTClaims(LTIDataService ltiDataService, PlatformJwks platformJwks, String jwt) {
         JwtParserBuilder parser = Jwts.parser();
         parser.setSigningKeyResolver(new SigningKeyResolverAdapter() {
 
@@ -239,7 +261,7 @@ public class LTI3Request {
                 // convert them to keys from the string stored in DB. There are for sure other ways to manage this.
                 if (StringUtils.isNoneEmpty(platformDeployment.getJwksEndpoint())) {
                     try {
-                        return PlatformJwks.publicKey(platformDeployment.getJwksEndpoint(), header.getKeyId());
+                        return platformJwks.publicKey(platformDeployment.getJwksEndpoint(), header.getKeyId());
                     } catch (JOSEException | IOException | IllegalArgumentException ex) {
                         log.error("Error getting the iss public key", ex);
                         return null;
@@ -260,15 +282,24 @@ public class LTI3Request {
      * @param update  if true then update (or insert) the DB records for this request (else skip DB updating)
      * @throws IllegalStateException if this is not an LTI request
      */
+    /**
+     * Builds the request from an id_token that hasn't been validated yet, validating it against the platform's keys.
+     */
+    public LTI3Request(HttpServletRequest request, LTIDataService ltiDataService, PlatformJwks platformJwks, boolean update, String linkId) throws DataServiceException {
+        this(request, ltiDataService, update, linkId, validatedClaims(request, ltiDataService, platformJwks));
+    }
+
+    /**
+     * Builds the request from the id_token's already validated claims.
+     */
     public LTI3Request(HttpServletRequest request, LTIDataService ltiDataService, boolean update, String linkId, Jws<Claims> jwsClaims) throws DataServiceException {
         if (request == null) throw new AssertionError("cannot make an LtiRequest without a request");
         if (ltiDataService == null) throw new AssertionError("LTIDataService cannot be null");
+        if (jwsClaims == null) throw new AssertionError("the id_token claims cannot be null");
         this.ltiDataService = ltiDataService;
         this.httpServletRequest = request;
         Boolean cookies = request.getParameter("cookies").equals("true");
-        // extract the typical LTI data from the request
-        String jwt = httpServletRequest.getParameter("id_token");
-        this.jws = jwsClaims != null ? jwsClaims : validateAndRetrieveJWTClaims(ltiDataService, jwt);
+        this.jws = jwsClaims;
 
         // Validate deployment
         String iss = jws.getBody().getIssuer();
