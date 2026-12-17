@@ -36,3 +36,6 @@ application-local*.properties
 *.p12
 
 *.DS_Store
+
+# Long command output that agents save while they work, never committed
+.agent-scratch/

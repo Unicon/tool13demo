@@ -1,0 +1,47 @@
+{
+  "generator": {
+    "name": "agent-foundation",
+    "version": "0.1.0"
+  },
+  "selections": {
+    "schemaVersion": 1,
+    "project": {
+      "name": "tool13demo",
+      "summary": "LTI 1.3 Demo suite",
+      "defaultBranch": "master"
+    },
+    "stacks": [
+      {
+        "id": "java-spring",
+        "tooling": "maven",
+        "serves": "both",
+        "engine": "thymeleaf"
+      }
+    ],
+    "harnesses": [
+      "claude-code",
+      "generic"
+    ],
+    "tier": "standard",
+    "vcsHost": "github",
+    "ci": "github-actions",
+    "tracker": "jira",
+    "ticketKeyExample": "PROJ-123",
+    "cloud": "none",
+    "infrastructure": {
+      "iac": [],
+      "containers": false,
+      "kubernetes": false,
+      "helm": false
+    },
+    "wcagTarget": "2.2-aa",
+    "designSystem": "house",
+    "options": {
+      "claudeSkillsMode": "copy",
+      "claudeHooks": false,
+      "claudeCouncil": true,
+      "vale": false,
+      "mutationTesting": true
+    }
+  }
+}
