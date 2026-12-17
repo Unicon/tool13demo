@@ -50,7 +50,7 @@ public class DemoAudienceTest {
         assertEquals("bio-1-1", DemoAudience.linkFromTargetLinkUri("https://tool.example/lti3?link=bio-1-1"));
         assertEquals("bio-1-1", DemoAudience.linkFromTargetLinkUri("https://tool.example/lti3?link=bio-1-1&demo_audience=client"));
         assertEquals("bio-1-1", DemoAudience.linkFromTargetLinkUri("https://tool.example/lti3?demo_audience=client&link=bio-1-1"));
-        // Previously a launch without ?link= produced a garbage id from substring(); now it is simply absent.
+        // A launch without ?link= (from course navigation, for example) has no link id.
         assertNull(DemoAudience.linkFromTargetLinkUri("https://tool.example/lti3"));
         assertNull(DemoAudience.linkFromTargetLinkUri("https://tool.example/lti3?link="));
     }

@@ -1,5 +1,7 @@
 package net.unicon.lti.controller.lti;
 
+import net.unicon.lti.service.lti.DeepLinkService;
+import net.unicon.lti.utils.DemoAudience;
 import com.google.common.hash.Hashing;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
@@ -85,6 +87,9 @@ public class LTI3ControllerTest {
 
     @MockBean
     private PlatformDeploymentRepository platformDeploymentRepository;
+
+    @MockBean
+    private DeepLinkService deepLinkService;
 
     @Mock
     private HttpServletRequest req;
@@ -331,5 +336,52 @@ public class LTI3ControllerTest {
         } catch (DataServiceException | ConnectionException e) {
             fail("Exception should not be thrown.");
         }
+    }
+
+    // Runs a demo-mode launch whose state JWT carries the given audience, and returns the template it picks.
+    private String demoModeLaunch(String demoAudience, String messageType) throws DataServiceException, ConnectionException {
+        when(claims.get("clientId")).thenReturn("client-id-1");
+        when(claims.get("ltiDeploymentId")).thenReturn("deployment-id-1");
+        when(claims.get(DemoAudience.STATE_CLAIM, String.class)).thenReturn(demoAudience);
+        when(lti3Request.getAud()).thenReturn("client-id-1");
+        when(lti3Request.getLtiDeploymentId()).thenReturn("deployment-id-1");
+        when(lti3Request.getContext()).thenReturn(ltiContextEntity);
+        when(lti3Request.getLtiMessageType()).thenReturn(messageType);
+        when(lti3Request.getLtiTargetLinkUrl()).thenReturn("https://tool.com/test");
+        when(ltiDataService.getDemoMode()).thenReturn(true);
+        String tohash = ID_TOKEN + HASH_STATE + NONCE;
+        String expected_hash = Hashing.sha256()
+                .hashString(tohash, StandardCharsets.UTF_8)
+                .toString();
+        when(claims.get("expected_hash")).thenReturn(expected_hash);
+        when(req.getParameter("token")).thenReturn(TOKEN);
+        when(ltijwtService.validateNonceState(any(String.class))).thenReturn(jwsClaims);
+        when(jwsClaims.getBody()).thenReturn(claims);
+        NonceState nonceState = new NonceState(NONCE, HASH_STATE, VALID_STATE, "_parent");
+        when(nonceStateRepository.findByStateHash(any(String.class))).thenReturn(nonceState);
+
+        return lti3Controller.lti3checked(req, model);
+    }
+
+    @Test
+    public void testLTI3DemoModeClientAudienceShowsClientLanding() throws DataServiceException, ConnectionException {
+        String finalResponse = demoModeLaunch(DemoAudience.CLIENT, LtiStrings.LTI_MESSAGE_TYPE_RESOURCE_LINK);
+
+        assertEquals("clientLanding", finalResponse);
+        assertEquals(DemoAudience.CLIENT, model.getAttribute(DemoAudience.MODEL_ATTRIBUTE));
+    }
+
+    @Test
+    public void testLTI3DemoModeClientAudienceShowsClientDeepLink() throws DataServiceException, ConnectionException {
+        String finalResponse = demoModeLaunch(DemoAudience.CLIENT, LtiStrings.LTI_MESSAGE_TYPE_DEEP_LINKING);
+
+        assertEquals("clientDeepLink", finalResponse);
+    }
+
+    @Test
+    public void testLTI3DemoModeTechnicalAudienceShowsTechnicalDeepLink() throws DataServiceException, ConnectionException {
+        String finalResponse = demoModeLaunch(DemoAudience.TECHNICAL, LtiStrings.LTI_MESSAGE_TYPE_DEEP_LINKING);
+
+        assertEquals("lti3DeepLink", finalResponse);
     }
 }
