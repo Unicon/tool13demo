@@ -34,6 +34,7 @@
 
     <!--
         This form re-sends the platform's login initiation parameters to the same endpoint, plus demo_audience.
+        Optional parameters the platform didn't send are left out, so the second request sees them as missing, not blank.
         The audience is then stored in the signed state JWT, so it survives the round trip to the LMS without cookies.
         To skip this page, add demo_audience=client or demo_audience=technical to the target link URI,
         or set lti13.defaultDemoAudience.
@@ -42,11 +43,11 @@
         <input type="hidden" name="iss" th:value="${initiation_dto.iss}"/>
         <input type="hidden" name="login_hint" th:value="${initiation_dto.loginHint}"/>
         <input type="hidden" name="target_link_uri" th:value="${initiation_dto.targetLinkUri}"/>
-        <input type="hidden" name="lti_message_hint" th:value="${initiation_dto.ltiMessageHint}"/>
-        <input type="hidden" name="client_id" th:value="${initiation_dto.clientId}"/>
-        <input type="hidden" name="deployment_id" th:value="${initiation_dto.deploymentId}"/>
-        <input type="hidden" name="lti_deployment_id" th:value="${initiation_dto.ltiDeploymentId}"/>
-        <input type="hidden" name="lti_storage_target" th:value="${initiation_dto.ltiStorageTarget}"/>
+        <input type="hidden" name="lti_message_hint" th:value="${initiation_dto.ltiMessageHint}" th:if="${initiation_dto.ltiMessageHint != null}"/>
+        <input type="hidden" name="client_id" th:value="${initiation_dto.clientId}" th:if="${initiation_dto.clientId != null}"/>
+        <input type="hidden" name="deployment_id" th:value="${initiation_dto.deploymentId}" th:if="${initiation_dto.deploymentId != null}"/>
+        <input type="hidden" name="lti_deployment_id" th:value="${initiation_dto.ltiDeploymentId}" th:if="${initiation_dto.ltiDeploymentId != null}"/>
+        <input type="hidden" name="lti_storage_target" th:value="${initiation_dto.ltiStorageTarget}" th:if="${initiation_dto.ltiStorageTarget != null}"/>
 
         <div class="demo-choices">
             <button type="submit" name="demo_audience" value="client" class="demo-choice">

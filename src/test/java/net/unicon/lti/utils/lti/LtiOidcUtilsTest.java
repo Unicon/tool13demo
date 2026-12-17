@@ -1,5 +1,6 @@
 package net.unicon.lti.utils.lti;
 
+import net.unicon.lti.utils.DemoAudience;
 import com.google.common.collect.Iterables;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
@@ -68,6 +69,7 @@ public class LtiOidcUtilsTest {
             when(platformDeployment.getClientId()).thenReturn("client-id");
             when(loginInitiationDTO.getIss()).thenReturn("test-iss");
             when(loginInitiationDTO.getTargetLinkUri()).thenReturn("target-link-uri");
+            when(loginInitiationDTO.getDemoAudience()).thenReturn(DemoAudience.CLIENT);
             Map<String, String> authRequestMap = Collections.singletonMap("nonce", "nonce-value");
             topDateTimeUtilMock.when(() -> LocalDateTime.now(ZoneId.of("Z"))).thenReturn(currentLocalDate);
 
@@ -87,6 +89,7 @@ public class LtiOidcUtilsTest {
             assertEquals("client-id", ltiTokenClaims.get("clientId"));
             assertEquals("deployment-id", ltiTokenClaims.get("ltiDeploymentId"));
             assertEquals("/oidc/login_initiations", ltiTokenClaims.get("controller"));
+            assertEquals(DemoAudience.CLIENT, ltiTokenClaims.get(DemoAudience.STATE_CLAIM));
             // Dates are equal to the nearest minute
             assertEquals(DateUtils.round(Date.from(currentLocalDate.plusHours(1).toInstant(ZoneOffset.UTC)), Calendar.MINUTE), DateUtils.round(ltiTokenClaims.getExpiration(), Calendar.MINUTE));
             assertEquals(DateUtils.round(Date.from(currentLocalDate.toInstant(ZoneOffset.UTC)), Calendar.MINUTE), DateUtils.round(ltiTokenClaims.getNotBefore(), Calendar.MINUTE));

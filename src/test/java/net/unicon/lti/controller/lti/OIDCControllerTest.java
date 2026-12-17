@@ -1,6 +1,7 @@
 package net.unicon.lti.controller.lti;
 
 import net.unicon.lti.model.PlatformDeployment;
+import net.unicon.lti.model.lti.dto.NonceState;
 import net.unicon.lti.repository.AllRepositories;
 import net.unicon.lti.repository.NonceStateRepository;
 import net.unicon.lti.repository.PlatformDeploymentRepository;
@@ -8,6 +9,7 @@ import net.unicon.lti.service.lti.LTIDataService;
 import net.unicon.lti.utils.TextConstants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -36,11 +38,13 @@ import java.util.List;
 
 import static net.unicon.lti.utils.LtiStrings.OIDC_CLIENT_ID;
 import static net.unicon.lti.utils.LtiStrings.OIDC_DEPLOYMENT_ID;
+import static net.unicon.lti.utils.LtiStrings.OIDC_DEPLOYMENT_ID_CANVAS;
 import static net.unicon.lti.utils.LtiStrings.OIDC_FORM_POST;
 import static net.unicon.lti.utils.LtiStrings.OIDC_ID_TOKEN;
 import static net.unicon.lti.utils.LtiStrings.OIDC_ISS;
 import static net.unicon.lti.utils.LtiStrings.OIDC_LOGIN_HINT;
 import static net.unicon.lti.utils.LtiStrings.OIDC_LTI_MESSAGE_HINT;
+import static net.unicon.lti.utils.LtiStrings.OIDC_LTI_STORAGE_TARGET;
 import static net.unicon.lti.utils.LtiStrings.OIDC_NONE;
 import static net.unicon.lti.utils.LtiStrings.OIDC_OPEN_ID;
 import static net.unicon.lti.utils.LtiStrings.OIDC_TARGET_LINK_URI;
@@ -490,5 +494,35 @@ public class OIDCControllerTest {
 
         assertEquals("oidcRedirect", response);
         assertEquals(DemoAudience.CLIENT, model.getAttribute(DemoAudience.MODEL_ATTRIBUTE));
+    }
+
+    @Test
+    public void testDemoModeChooserPostWithBlankOptionalParameters() {
+        // The chooser page re-posts the login initiation. A platform that left out the optional parameters
+        // must get the same launch the second time, not one where they have become "".
+        ReflectionTestUtils.setField(oidcController, "forceCookies", "false");
+        ReflectionTestUtils.setField(oidcController, "defaultDemoAudience", "");
+        when(ltiDataService.getDemoMode()).thenReturn(true);
+        when(req.getParameter(OIDC_ISS)).thenReturn(SAMPLE_ISS);
+        when(req.getParameter(OIDC_CLIENT_ID)).thenReturn(SAMPLE_CLIENT_ID);
+        when(req.getParameter(OIDC_DEPLOYMENT_ID)).thenReturn("");
+        when(req.getParameter(OIDC_DEPLOYMENT_ID_CANVAS)).thenReturn("");
+        when(req.getParameter(OIDC_LTI_STORAGE_TARGET)).thenReturn("");
+        when(req.getParameter(DemoAudience.PARAM)).thenReturn("client");
+        when(platformDeploymentRepository.findByIssAndClientId(eq(SAMPLE_ISS), eq(SAMPLE_CLIENT_ID)))
+                .thenReturn(onePlatformDeployment);
+
+        String response = oidcController.loginInitiations(req, model);
+
+        assertEquals("oidcRedirect", response);
+        assertEquals(DemoAudience.CLIENT, model.getAttribute(DemoAudience.MODEL_ATTRIBUTE));
+        // The deployment is found by issuer and client id, as it was on the first request.
+        Mockito.verify(platformDeploymentRepository, never()).findByIssAndClientIdAndDeploymentId(any(String.class), any(String.class), any(String.class));
+        Mockito.verify(platformDeploymentRepository).findByIssAndClientId(eq(SAMPLE_ISS), eq(SAMPLE_CLIENT_ID));
+        // No storage target means the cookie flow, not a postMessage check against an empty target.
+        assertNull(model.getAttribute("lti_storage_target"));
+        ArgumentCaptor<NonceState> nonceState = ArgumentCaptor.forClass(NonceState.class);
+        Mockito.verify(nonceStateRepository).save(nonceState.capture());
+        assertNull(nonceState.getValue().getLtiStorageTarget());
     }
 }
