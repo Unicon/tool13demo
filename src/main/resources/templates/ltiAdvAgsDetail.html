@@ -34,9 +34,6 @@
     <div class="demo-callout warn" th:if="${noSessionValues}">
         <p>Open this page from a launch. The link carries a short-lived token that identifies the course and deployment.</p>
     </div>
-    <div class="demo-callout ok" th:if="${results != null and !#lists.isEmpty(results)}">
-        <p>Score posted. The results below were read back from the LMS.</p>
-    </div>
     <p class="demo-empty" th:if="${lineitems != null and #lists.isEmpty(lineitems)}">That line item wasn't found.</p>
 
     <th:block th:if="${lineitem != null}">
