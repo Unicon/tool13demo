@@ -199,6 +199,9 @@ public class DemoViewsRenderTest {
         assertTrue(client.contains("Learner"));
         assertFalse(client.contains("b7c1e2a4"), "client view hides user ids");
         render("ltiAdvMembershipMain", Map.of("noSessionValues", true), Map.of("demo_audience", "none"));
+        // The LMS rejected the call (for example, the link's token expired): say so instead of showing an empty roster.
+        String rejected = render("ltiAdvMembershipMain", Map.of("noAdvantageToken", true), Map.of("demo_audience", "technical"));
+        assertTrue(rejected.contains("may have expired"));
     }
 
     @Test
@@ -220,6 +223,14 @@ public class DemoViewsRenderTest {
         assertTrue(detail.contains("8 / 10"));
         render("ltiAdvAgsDetail", detailModel, Map.of("demo_audience", "client"));
         render("ltiAdvAgsMain", Map.of("noSessionValues", true), Map.of("demo_audience", "none"));
+        // The LMS rejected the call (for example, the link's token expired): say so instead of showing no columns.
+        for (String audience : Arrays.asList("technical", "client")) {
+            String rejected = render("ltiAdvAgsMain", Map.of("noAdvantageToken", true), Map.of("demo_audience", audience));
+            assertTrue(rejected.contains("may have expired"), audience);
+            assertFalse(rejected.contains("Create a line item"), audience);
+        }
+        String rejectedDetail = render("ltiAdvAgsDetail", Map.of("noAdvantageToken", true), Map.of("demo_audience", "technical"));
+        assertTrue(rejectedDetail.contains("may have expired"));
     }
 
     // ---------- Errors and registration ----------

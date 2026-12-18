@@ -39,6 +39,9 @@
     <div class="demo-callout warn" th:if="${noSessionValues}">
         <p>Open this page from a launch. The link carries a short-lived token that identifies the course and deployment.</p>
     </div>
+    <div class="demo-callout warn" th:if="${noAdvantageToken}">
+        <p>The LMS didn't return the line items. The link's token lasts an hour and may have expired. Relaunch from the LMS and open this page again.</p>
+    </div>
     <div class="demo-callout ok" th:if="${deleteResults != null and deleteResults}"><p>Line item deleted.</p></div>
     <div class="demo-callout error" th:if="${deleteResults != null and !deleteResults}"><p>The LMS didn't delete that line item.</p></div>
     <div class="demo-callout ok" th:if="${results != null and !#lists.isEmpty(results)}">

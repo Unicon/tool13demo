@@ -38,6 +38,9 @@
     <div class="demo-callout warn" th:if="${noSessionValues}">
         <p>Open this page from a launch. The roster link carries a short-lived token that identifies the course and deployment.</p>
     </div>
+    <div class="demo-callout warn" th:if="${noAdvantageToken}">
+        <p>The LMS didn't return the roster. The link's token lasts an hour and may have expired. Relaunch from the LMS and open this page again.</p>
+    </div>
 
     <section class="demo-card" th:if="${results != null}" data-tour="2" data-tour-title="The roster">
         <template data-tour-text>

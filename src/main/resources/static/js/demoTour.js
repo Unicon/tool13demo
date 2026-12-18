@@ -70,6 +70,8 @@
         lastFocus: null,
 
         start: function (fromIndex) {
+            // A click on "Guided tour" can land just before the autostart timer fires; end the first tour so only one overlay exists.
+            this.stop();
             this.steps = collectSteps();
             if (this.steps.length === 0) {
                 return;

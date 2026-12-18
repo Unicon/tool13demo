@@ -34,6 +34,9 @@
     <div class="demo-callout warn" th:if="${noSessionValues}">
         <p>Open this page from a launch. The link carries a short-lived token that identifies the course and deployment.</p>
     </div>
+    <div class="demo-callout warn" th:if="${noAdvantageToken}">
+        <p>The LMS didn't return that line item. The link's token lasts an hour and may have expired. Relaunch from the LMS and open this page again.</p>
+    </div>
     <p class="demo-empty" th:if="${lineitems != null and #lists.isEmpty(lineitems)}">That line item wasn't found.</p>
 
     <th:block th:if="${lineitem != null}">
