@@ -277,13 +277,14 @@ public class LTI3Request {
     }
 
     /**
-     * @param request an http servlet request
-     * @param ltiDataService   the service used for accessing LTI data
-     * @param update  if true then update (or insert) the DB records for this request (else skip DB updating)
-     * @throws IllegalStateException if this is not an LTI request
-     */
-    /**
      * Builds the request from an id_token that hasn't been validated yet, validating it against the platform's keys.
+     *
+     * @param request an http servlet request
+     * @param ltiDataService the service used for accessing LTI data
+     * @param platformJwks the platforms' public keys, used to validate the id_token
+     * @param update if true then update (or insert) the DB records for this request (else skip DB updating)
+     * @param linkId the tool link id, or null to read it from the target link URI
+     * @throws IllegalStateException if this is not an LTI request
      */
     public LTI3Request(HttpServletRequest request, LTIDataService ltiDataService, PlatformJwks platformJwks, boolean update, String linkId) throws DataServiceException {
         this(request, ltiDataService, update, linkId, validatedClaims(request, ltiDataService, platformJwks));
@@ -291,6 +292,13 @@ public class LTI3Request {
 
     /**
      * Builds the request from the id_token's already validated claims.
+     *
+     * @param request an http servlet request
+     * @param ltiDataService the service used for accessing LTI data
+     * @param update if true then update (or insert) the DB records for this request (else skip DB updating)
+     * @param linkId the tool link id, or null to read it from the target link URI
+     * @param jwsClaims the id_token's validated claims
+     * @throws IllegalStateException if this is not an LTI request
      */
     public LTI3Request(HttpServletRequest request, LTIDataService ltiDataService, boolean update, String linkId, Jws<Claims> jwsClaims) throws DataServiceException {
         if (request == null) throw new AssertionError("cannot make an LtiRequest without a request");
