@@ -31,13 +31,11 @@ public class LtiMembershipEntity extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "membership_id", nullable = false)
+    @Column(nullable = false)
     private long membershipId;
     @Basic
-    @Column(name = "role")
     private Integer role;
     @Basic
-    @Column(name = "role_override")
     private Integer roleOverride;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

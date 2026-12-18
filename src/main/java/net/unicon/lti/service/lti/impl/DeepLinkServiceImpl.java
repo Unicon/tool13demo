@@ -12,8 +12,9 @@
  */
 package net.unicon.lti.service.lti.impl;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.google.common.collect.Iterables;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
@@ -28,11 +29,11 @@ import net.unicon.lti.service.lti.DeepLinkService;
 import net.unicon.lti.service.lti.LTIDataService;
 import net.unicon.lti.utils.LtiStrings;
 import net.unicon.lti.utils.TextConstants;
+import net.unicon.lti.utils.lti.LtiLinkUtils;
 import net.unicon.lti.utils.oauth.OAuthUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -46,19 +47,16 @@ import java.util.*;
  * Necessary to get appropriate TX handling and service management
  */
 @Service
+@RequiredArgsConstructor
 public class DeepLinkServiceImpl implements DeepLinkService {
 
-    @Autowired
-    ToolLinkRepository toolLinks;
+    private final ToolLinkRepository toolLinks;
 
-    @Autowired
-    LTIJWTServiceImpl ltijwtService;
+    private final LTIJWTServiceImpl ltijwtService;
 
-    @Autowired
-    LTIDataService ltiDataService;
+    private final LTIDataService ltiDataService;
 
-    @Autowired
-    private ExceptionMessageGenerator exceptionMessageGenerator;
+    private final ExceptionMessageGenerator exceptionMessageGenerator;
 
     static final Logger log = LoggerFactory.getLogger(DeepLinkServiceImpl.class);
 
@@ -79,7 +77,7 @@ public class DeepLinkServiceImpl implements DeepLinkService {
         ObjectMapper objectMapper = new ObjectMapper();
         try {
             return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(listMap);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage());
             return "";
         }
@@ -134,7 +132,7 @@ public class DeepLinkServiceImpl implements DeepLinkService {
 
         deepLink.put(LtiStrings.DEEP_LINK_TYPE, LtiStrings.DEEP_LINK_LTIRESOURCELINK);
         deepLink.put(LtiStrings.DEEP_LINK_TITLE, toolLink.getTitle());
-        deepLink.put(LtiStrings.DEEP_LINK_URL, localUrl + "/lti3?link=" + toolLink.getToolLinkId());
+        deepLink.put(LtiStrings.DEEP_LINK_URL, LtiLinkUtils.targetLinkUri(localUrl, toolLink.getToolLinkId()));
         if (toolLink.getIsAssignment()){
             deepLink.put("lineItem", lineItem(toolLink));
         }

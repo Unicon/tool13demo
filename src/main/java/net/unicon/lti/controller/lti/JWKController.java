@@ -13,12 +13,11 @@
 package net.unicon.lti.controller.lti;
 
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.unicon.lti.service.lti.LTIDataService;
 import net.unicon.lti.utils.TextConstants;
 import net.unicon.lti.utils.oauth.OAuthUtils;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -40,11 +39,10 @@ import java.util.Map;
  */
 @Slf4j
 @Controller
-@Scope("session")
 @RequestMapping("/jwks")
+@RequiredArgsConstructor
 public class JWKController {
-    @Autowired
-    LTIDataService ltiDataService;
+    private final LTIDataService ltiDataService;
 
     @RequestMapping(value = "/jwk", method = RequestMethod.GET, produces = "application/json;")
     @ResponseBody

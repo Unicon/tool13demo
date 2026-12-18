@@ -12,10 +12,11 @@
  */
 package net.unicon.lti.utils.lti;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import lombok.extern.slf4j.Slf4j;
 import net.unicon.lti.model.PlatformDeployment;
 import net.unicon.lti.service.lti.LTIDataService;
 import net.unicon.lti.utils.LtiStrings;
@@ -33,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+@Slf4j
 public class DeepLinkUtils {
 
     private DeepLinkUtils() {
@@ -375,8 +377,8 @@ public class DeepLinkUtils {
         ObjectMapper objectMapper = new ObjectMapper();
         try {
             return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(listMap);
-        } catch (JsonProcessingException e) {
-            e.printStackTrace();
+        } catch (JacksonException e) {
+            log.error("Can't write the deep link items as JSON", e);
             return "";
         }
     }

@@ -13,6 +13,7 @@
 package net.unicon.lti.controller.lti;
 
 
+import lombok.RequiredArgsConstructor;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
 import net.unicon.lti.exceptions.ConnectionException;
@@ -27,8 +28,6 @@ import net.unicon.lti.service.lti.AdvantageMembershipService;
 import net.unicon.lti.utils.TextConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -42,23 +41,19 @@ import java.util.Optional;
  * Everything that arrives here is filtered first by the LTI3OAuthProviderProcessingFilter
  */
 @Controller
-@Scope("session")
 @RequestMapping("/membership")
+@RequiredArgsConstructor
 public class MembershipController {
 
     static final Logger log = LoggerFactory.getLogger(MembershipController.class);
 
-    @Autowired
-    LtiContextRepository ltiContextRepository;
+    private final LtiContextRepository ltiContextRepository;
 
-    @Autowired
-    APIJWTService apijwtService;
+    private final APIJWTService apijwtService;
 
-    @Autowired
-    PlatformDeploymentRepository platformDeploymentRepository;
+    private final PlatformDeploymentRepository platformDeploymentRepository;
 
-    @Autowired
-    AdvantageMembershipService advantageMembershipService;
+    private final AdvantageMembershipService advantageMembershipService;
 
     @SuppressWarnings("SameReturnValue")
     @RequestMapping({"", "/"})

@@ -12,10 +12,10 @@
  */
 package net.unicon.lti.service.lti.impl;
 
+import net.unicon.lti.utils.lti.PlatformJwks;
+import lombok.RequiredArgsConstructor;
 import com.nimbusds.jose.JOSEException;
-import com.nimbusds.jose.jwk.AsymmetricJWK;
 import com.nimbusds.jose.jwk.JWK;
-import com.nimbusds.jose.jwk.JWKSet;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.JwsHeader;
@@ -31,15 +31,12 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
-import java.net.URL;
 import java.security.GeneralSecurityException;
 import java.security.Key;
 import java.security.PublicKey;
-import java.text.ParseException;
 import java.util.Date;
 import java.util.UUID;
 
@@ -48,12 +45,13 @@ import java.util.UUID;
  * Necessary to get appropriate TX handling and service management
  */
 @Service
+@RequiredArgsConstructor
 public class LTIJWTServiceImpl implements LTIJWTService {
 
     static final Logger log = LoggerFactory.getLogger(LTIJWTServiceImpl.class);
 
-    @Autowired
-    LTIDataService ltiDataService;
+    private final LTIDataService ltiDataService;
+    private final PlatformJwks platformJwks;
 
     String error;
 
@@ -138,14 +136,9 @@ public class LTIJWTServiceImpl implements LTIJWTService {
                 // If the platform has a JWK Set endpoint... we try that.
                 if (StringUtils.isNoneEmpty(platformDeployment.getJwksEndpoint())) {
                     try {
-                        JWKSet publicKeys = JWKSet.load(new URL(platformDeployment.getJwksEndpoint()));
-                        JWK jwk = publicKeys.getKeyByKeyId(header.getKeyId());
-                        return ((AsymmetricJWK) jwk).toPublicKey();
-                    } catch (JOSEException | ParseException | IOException ex) {
+                        return platformJwks.publicKey(platformDeployment.getJwksEndpoint(), header.getKeyId());
+                    } catch (JOSEException | IOException | IllegalArgumentException ex) {
                         log.error("Error getting the iss public key", ex);
-                        return null;
-                    } catch (NullPointerException ex) {
-                        log.error("Kid not found in header", ex);
                         return null;
                     }
                 } else { // If not, we get the key stored in our configuration
@@ -184,7 +177,6 @@ public class LTIJWTServiceImpl implements LTIJWTService {
                 .claim("jti", UUID.randomUUID().toString())  //This is an specific claim to ask for tokens.
                 .signWith(SignatureAlgorithm.RS256, toolPrivateKey)  //We sign it with our own private key. The platform has the public one.
                 .compact();
-        log.debug("Client Assertion JWT/State: \n {} \n", state);
         return state;
     }
 
@@ -209,7 +201,6 @@ public class LTIJWTServiceImpl implements LTIJWTService {
                 .claim("expected_hash", hash)  //This is an specific claim to ask for tokens.
                 .signWith(SignatureAlgorithm.RS256, toolPrivateKey)  //We sign it with our own private key. The platform has the public one.
                 .compact();
-        log.debug("JWT State Nonce Hash: \n {} \n", state);
         return state;
     }
 

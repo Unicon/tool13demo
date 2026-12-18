@@ -12,9 +12,9 @@
  */
 package net.unicon.lti.model.lti.dto;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectWriter;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectWriter;
 
 public class ToolConfigurationACKDTO extends ToolRegistrationDTO{
 
@@ -37,7 +37,7 @@ public class ToolConfigurationACKDTO extends ToolRegistrationDTO{
         try {
             ObjectWriter ow = new ObjectMapper().writer().withDefaultPrettyPrinter();
             return ow.writeValueAsString(this);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return "ToolConfigurationACKDTO{" +
                     "client_id='" + client_id + '\'' +
                     ", registration_client_uri='" + registration_client_uri + '\'' +

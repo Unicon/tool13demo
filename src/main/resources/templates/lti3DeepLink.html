@@ -118,7 +118,7 @@
             <form th:action="${lti3Request.deepLinkReturnUrl}" th:id="${instance.key}" method="POST">
                 <input type="hidden" name="JWT" th:value="${instance.value[0]}"/>
                 <div class="demo-actions">
-                    <button th:attr="onclick='performActionBeforeSubmit(\'' + ${instance.key} + '\')'" type="button" class="demo-button secondary small">Send this example</button>
+                    <button th:data-form="${instance.key}" onclick="performActionBeforeSubmit(this.dataset.form)" type="button" class="demo-button secondary small">Send this example</button>
                 </div>
             </form>
         </div>

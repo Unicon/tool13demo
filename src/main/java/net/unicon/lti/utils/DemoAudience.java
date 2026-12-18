@@ -36,8 +36,6 @@ public final class DemoAudience {
     public static final String STATE_CLAIM = "demoAudience";
     /** Model attribute name used by the Thymeleaf templates. */
     public static final String MODEL_ATTRIBUTE = "demoAudience";
-    /** Query parameter on target_link_uri that identifies a tool link (deep-linked content). */
-    public static final String LINK_PARAM = "link";
 
     private DemoAudience() {
     }
@@ -65,13 +63,6 @@ public final class DemoAudience {
      */
     public static String fromTargetLinkUri(String targetLinkUri) {
         return normalize(queryParam(targetLinkUri, PARAM));
-    }
-
-    /**
-     * Reads the tool link id (the "link" query parameter) from a target_link_uri, if present.
-     */
-    public static String linkFromTargetLinkUri(String targetLinkUri) {
-        return StringUtils.trimToNull(queryParam(targetLinkUri, LINK_PARAM));
     }
 
     private static String queryParam(String uri, String name) {

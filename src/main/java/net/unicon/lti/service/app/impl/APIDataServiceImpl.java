@@ -12,12 +12,12 @@
  */
 package net.unicon.lti.service.app.impl;
 
+import lombok.RequiredArgsConstructor;
 import net.unicon.lti.model.ApiOneUseToken;
 import net.unicon.lti.repository.AllRepositories;
 import net.unicon.lti.service.app.APIDataService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
@@ -26,12 +26,12 @@ import java.util.Date;
  * This manages all the access to data related with the main APP
  */
 @Service
+@RequiredArgsConstructor
 public class APIDataServiceImpl implements APIDataService {
 
     static final Logger log = LoggerFactory.getLogger(APIDataServiceImpl.class);
 
-    @Autowired
-    AllRepositories repos;
+    private final AllRepositories repos;
 
     /**
      * Allows convenient access to the DAO repositories which manage the stored data

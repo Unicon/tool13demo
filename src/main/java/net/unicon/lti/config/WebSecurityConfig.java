@@ -12,6 +12,7 @@
  */
 package net.unicon.lti.config;
 
+import lombok.RequiredArgsConstructor;
 import net.unicon.lti.security.app.APIOAuthProviderProcessingFilter;
 import net.unicon.lti.security.lti.LTI3OAuthProviderProcessingFilter;
 import net.unicon.lti.security.lti.LTI3OAuthProviderProcessingFilterStateNonceChecked;
@@ -45,6 +46,7 @@ import static org.springframework.security.config.Customizer.withDefaults;
 
 @Configuration
 @EnableWebSecurity
+@RequiredArgsConstructor
 public class WebSecurityConfig {
 
     @Value("${terracotta.admin.user:admin}")
@@ -56,14 +58,10 @@ public class WebSecurityConfig {
     private LTI3OAuthProviderProcessingFilterStateNonceChecked lti3OAuthProviderProcessingFilterStateNonceChecked;
     private LTI3OAuthProviderProcessingFilter lti3oAuthProviderProcessingFilter;
     private APIOAuthProviderProcessingFilter apioAuthProviderProcessingFilter;
-    @Autowired
-    LTIDataService ltiDataService;
-    @Autowired
-    LTIJWTService ltijwtService;
-    @Autowired
-    APIJWTService apiJwtService;
-    @Autowired
-    APIDataService apiDataService;
+    private final LTIDataService ltiDataService;
+    private final LTIJWTService ltijwtService;
+    private final APIJWTService apiJwtService;
+    private final APIDataService apiDataService;
 
     static final Logger log = LoggerFactory.getLogger(WebSecurityConfig.class);
 

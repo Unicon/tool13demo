@@ -12,10 +12,17 @@
  */
 package net.unicon.lti.model.lti.dto;
 
+import java.io.Serial;
+import java.io.Serializable;
+
 import java.util.List;
 import java.util.Map;
 
-public class ToolMessagesSupportedDTO {
+public class ToolMessagesSupportedDTO implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
     String type;
     String target_link_uri;
     String label;

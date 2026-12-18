@@ -17,6 +17,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.SignatureException;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import net.unicon.lti.exceptions.ConnectionException;
 import net.unicon.lti.exceptions.DataServiceException;
 import net.unicon.lti.model.LtiLinkEntity;
@@ -33,14 +34,13 @@ import net.unicon.lti.utils.DemoAudience;
 import net.unicon.lti.utils.LtiStrings;
 import net.unicon.lti.utils.TextConstants;
 import net.unicon.lti.utils.lti.LTI3Request;
-import org.apache.commons.lang3.StringUtils;
+import net.unicon.lti.utils.lti.LtiLinkUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -52,31 +52,25 @@ import java.util.List;
  * Everything that arrives here is filtered first by the LTI3OAuthProviderProcessingFilter
  */
 @Controller
-@Scope("session")
 @RequestMapping("/lti3")
+@RequiredArgsConstructor
 public class LTI3Controller {
 
     static final Logger log = LoggerFactory.getLogger(LTI3Controller.class);
 
-    @Autowired
-    LTIJWTService ltijwtService;
+    private final LTIJWTService ltijwtService;
 
-    @Autowired
-    APIJWTService apiJWTService;
+    private final APIJWTService apiJWTService;
 
-    @Autowired
-    LtiLinkRepository ltiLinkRepository;
+    private final LtiLinkRepository ltiLinkRepository;
 
-    @Autowired
-    LTIDataService ltiDataService;
+    private final LTIDataService ltiDataService;
 
-    @Autowired
-    DeepLinkService deepLinkService;
+    private final DeepLinkService deepLinkService;
 
-    @Autowired
-    LtiContextRepository ltiContextRepository;
+    private final LtiContextRepository ltiContextRepository;
 
-    @RequestMapping({"", "/"})
+    @RequestMapping(value = {"", "/"}, method = {RequestMethod.GET, RequestMethod.POST})
     public String lti3(HttpServletRequest req, Model model) throws DataServiceException, ConnectionException {
         //There is a filter LTI3OAuthProviderProcessingFilter.java that is executed before this.
         //Some security checks are performed there.
@@ -134,7 +128,7 @@ public class LTI3Controller {
         return "nonceStateCheck";
     }
 
-    @RequestMapping("/stateNonceChecked")
+    @RequestMapping(value = "/stateNonceChecked", method = {RequestMethod.GET, RequestMethod.POST})
     public String lti3checked(HttpServletRequest req, Model model) throws DataServiceException, ConnectionException {
         //There is a filter LTI3OAuthProviderProcessingFilterStateNonceChecked.java that is executed before this.
         //Some security checks, the processing of the LTIRequest as an object
@@ -203,10 +197,8 @@ public class LTI3Controller {
                 String demoAudience = DemoAudience.normalize(claims.getBody().get(DemoAudience.STATE_CLAIM, String.class));
                 boolean clientAudience = DemoAudience.isClient(demoAudience);
                 model.addAttribute(DemoAudience.MODEL_ATTRIBUTE, demoAudience);
-                // Deep-linked content carries its tool link id in the target link (".../lti3?link=<id>").
-                // Parse it as a query parameter so other parameters (such as demo_audience) don't end up in the id.
-                String link = DemoAudience.linkFromTargetLinkUri(lti3Request.getLtiTargetLinkUrl());
-                if (StringUtils.isNotBlank(link)) {
+                String link = LtiLinkUtils.linkParameter(lti3Request.getLtiTargetLinkUrl()).orElse(null);
+                if (link != null) {
                     List<LtiLinkEntity> linkEntity = ltiLinkRepository.findByLtiLinkIdAndToolLinkToolLinkIdAndContext(lti3Request.getLtiLinkId(), link, lti3Request.getContext());
                     log.debug("Searching for link {} in context {}", link, lti3Request.getLtiContextId());
                     if (linkEntity.size() > 0) {

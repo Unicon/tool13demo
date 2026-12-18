@@ -12,6 +12,7 @@
  */
 package net.unicon.lti.model.oauth2;
 
+import org.springframework.security.core.authority.AuthorityUtils;
 import io.jsonwebtoken.Claims;
 import java.util.Collection;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
@@ -24,7 +25,7 @@ public class JwtAuthenticationToken extends AbstractAuthenticationToken {
     private Claims claims;
 
     public JwtAuthenticationToken(String token) {
-        super(null);
+        super(AuthorityUtils.NO_AUTHORITIES);
         this.token = token;
         setAuthenticated(false);
     }

@@ -12,7 +12,7 @@
  */
 package net.unicon.lti.database;
 
-import net.unicon.lti.config.ApplicationConfig;
+import lombok.RequiredArgsConstructor;
 import net.unicon.lti.model.LtiUserEntity;
 import net.unicon.lti.model.PlatformDeployment;
 import net.unicon.lti.model.ToolLink;
@@ -21,7 +21,6 @@ import net.unicon.lti.repository.PlatformDeploymentRepository;
 import net.unicon.lti.repository.ToolLinkRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -36,31 +35,22 @@ import java.util.Set;
 @Component
 @Profile("!test")
 // only load this when running the application (not for unit tests which have the 'testing' profile active)
+@RequiredArgsConstructor
 public class DatabasePreload {
 
     static final Logger log = LoggerFactory.getLogger(DatabasePreload.class);
 
-    @Autowired
-    ApplicationConfig applicationConfig;
 
-    @Autowired
-    @SuppressWarnings({"SpringJavaAutowiredMembersInspection", "SpringJavaAutowiringInspection"})
-    LtiUserRepository ltiUserRepository;
-    @Autowired
-    @SuppressWarnings({"SpringJavaAutowiredMembersInspection", "SpringJavaAutowiringInspection"})
-    PlatformDeploymentRepository platformDeploymentRepository;
+    private final LtiUserRepository ltiUserRepository;
+    private final PlatformDeploymentRepository platformDeploymentRepository;
 
-    @Autowired
-    PlatformDeploymentResourceService platformDeploymentResources;
+    private final PlatformDeploymentResourceService platformDeploymentResources;
 
-    @Autowired
-    LtiUserEntityResourceService ltiUserEntityResourceService;
+    private final LtiUserEntityResourceService ltiUserEntityResourceService;
 
-    @Autowired
-    ToolLinkRepository toolLinkRepository;
+    private final ToolLinkRepository toolLinkRepository;
 
-    @Autowired
-    ToolLinkResourceService toolLinkResourceService;
+    private final ToolLinkResourceService toolLinkResourceService;
 
     @PostConstruct
     public void init() throws IOException {
@@ -85,11 +75,17 @@ public class DatabasePreload {
         Set<PlatformDeployment> deploymentPlatforms = platformDeploymentResources.getResources(PlatformDeployment.class);
         for (PlatformDeployment deploymentPlatform : deploymentPlatforms) {
             log.info("Storing: " + deploymentPlatform.getKeyId() + " : " + deploymentPlatform.getIss());
+            // a seed row is always new: the version in the file would make Spring Data merge it
+            // instead, and Hibernate 7 rejects merging a row that doesn't exist
+            deploymentPlatform.setVersion(null);
             platformDeploymentRepository.save(deploymentPlatform);
         }
 
         Set<LtiUserEntity> users = ltiUserEntityResourceService.getResources(LtiUserEntity.class);
         for (LtiUserEntity user : users) {
+            // the same for seed users, whose file also fixes the generated id
+            user.setUserId(0);
+            user.setVersion(null);
             ltiUserRepository.save(user);
         }
     }

@@ -12,6 +12,7 @@
  */
 package net.unicon.lti.service.lti.impl;
 
+import lombok.RequiredArgsConstructor;
 import net.unicon.lti.exceptions.ConnectionException;
 import net.unicon.lti.exceptions.helper.ExceptionMessageGenerator;
 import net.unicon.lti.model.LtiContextEntity;
@@ -21,10 +22,8 @@ import net.unicon.lti.model.membership.CourseUsers;
 import net.unicon.lti.model.oauth2.LTIToken;
 import net.unicon.lti.service.lti.AdvantageConnectorHelper;
 import net.unicon.lti.service.lti.AdvantageMembershipService;
-import net.unicon.lti.utils.TextConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -38,13 +37,12 @@ import java.util.Objects;
  * Necessary to get appropriate TX handling and service management
  */
 @Service
+@RequiredArgsConstructor
 public class AdvantageMembershipServiceImpl implements AdvantageMembershipService {
 
-    @Autowired
-    AdvantageConnectorHelper advantageConnectorHelper;
+    private final AdvantageConnectorHelper advantageConnectorHelper;
 
-    @Autowired
-    private ExceptionMessageGenerator exceptionMessageGenerator;
+    private final ExceptionMessageGenerator exceptionMessageGenerator;
 
     static final Logger log = LoggerFactory.getLogger(AdvantageMembershipServiceImpl.class);
 
@@ -59,9 +57,8 @@ public class AdvantageMembershipServiceImpl implements AdvantageMembershipServic
     @Override
     public CourseUsers callMembershipService(LTIToken LTIToken, LtiContextEntity context) throws ConnectionException {
         CourseUsers courseUsers;
-        log.debug(TextConstants.TOKEN + LTIToken.getAccess_token());
         try {
-            RestTemplate restTemplate = advantageConnectorHelper.createRestTemplate();
+            RestTemplate restTemplate = advantageConnectorHelper.sharedRestTemplate();
             //We add the token in the request with this.
             HttpEntity request = advantageConnectorHelper.createTokenizedRequestEntity(LTIToken, "application/vnd.ims.lti-nrps.v2.membershipcontainer+json"); // Note: Schoology requires correct accept type
             //The URL to get the course contents is stored in the context (in our database) because it came

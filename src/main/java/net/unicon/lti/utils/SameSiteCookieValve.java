@@ -13,10 +13,6 @@
  * This file has been copied from the Oxford University repo under the Apache License
  * https://github.com/oxctl/spring-security-lti13-demo
  */
-/**
- * This file has been copied from the Oxford University repo under the Apache License
- * https://github.com/oxctl/spring-security-lti13-demo
- */
 package net.unicon.lti.utils;
 
 import org.apache.catalina.connector.Request;

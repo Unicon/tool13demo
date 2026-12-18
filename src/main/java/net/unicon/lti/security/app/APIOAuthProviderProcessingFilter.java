@@ -117,15 +117,12 @@ public class APIOAuthProviderProcessingFilter extends GenericFilterBean {
     }
 
     private String extractJwtStringValue(HttpServletRequest request) {
-        String rawHeaderValue = StringUtils.trimAllWhitespace(request.getHeader(JWT_REQUEST_HEADER_NAME));
-        if (rawHeaderValue == null) {
-            if (allowQueryParam) {
-                return StringUtils.trimAllWhitespace(request.getParameter(QUERY_PARAM_NAME));
-            }
+        String header = request.getHeader(JWT_REQUEST_HEADER_NAME);
+        if (header == null) {
+            String queryParam = allowQueryParam ? request.getParameter(QUERY_PARAM_NAME) : null;
+            return queryParam == null ? null : StringUtils.trimAllWhitespace(queryParam);
         }
-        if (rawHeaderValue == null) {
-          return null;
-        }
+        String rawHeaderValue = StringUtils.trimAllWhitespace(header);
         // very similar to BearerTokenExtractor.java in Spring spring-security-oauth2
         if (isBearerToken(rawHeaderValue)) {
             return rawHeaderValue.substring(JWT_BEARER_TYPE.length()).trim();
