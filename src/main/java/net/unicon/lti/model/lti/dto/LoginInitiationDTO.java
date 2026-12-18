@@ -13,6 +13,8 @@
 package net.unicon.lti.model.lti.dto;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.apache.commons.lang3.StringUtils;
+import net.unicon.lti.utils.DemoAudience;
 
 import static net.unicon.lti.utils.LtiStrings.*;
 
@@ -27,6 +29,7 @@ public class LoginInitiationDTO {
     private String deploymentId; //we need this one because canvas sends it with the wrong name...
     private String ltiDeploymentId;
     private String ltiStorageTarget;
+    private String demoAudience; // Not part of LTI: which demo experience to show (see DemoAudience)
 
 
     public LoginInitiationDTO() {//Empty on purpose
@@ -44,15 +47,27 @@ public class LoginInitiationDTO {
     }
 
     public LoginInitiationDTO(HttpServletRequest req) {
-        this(req.getParameter(OIDC_ISS),
-                req.getParameter(OIDC_LOGIN_HINT),
-                req.getParameter(OIDC_TARGET_LINK_URI),
-                req.getParameter(OIDC_LTI_MESSAGE_HINT),
-                req.getParameter(OIDC_CLIENT_ID),
-                req.getParameter(OIDC_DEPLOYMENT_ID_CANVAS),
-                req.getParameter(OIDC_DEPLOYMENT_ID),
-                req.getParameter(OIDC_LTI_STORAGE_TARGET)
+        // Blank counts as missing: the rest of the login flow checks these optional parameters against null.
+        this(StringUtils.trimToNull(req.getParameter(OIDC_ISS)),
+                StringUtils.trimToNull(req.getParameter(OIDC_LOGIN_HINT)),
+                StringUtils.trimToNull(req.getParameter(OIDC_TARGET_LINK_URI)),
+                StringUtils.trimToNull(req.getParameter(OIDC_LTI_MESSAGE_HINT)),
+                StringUtils.trimToNull(req.getParameter(OIDC_CLIENT_ID)),
+                StringUtils.trimToNull(req.getParameter(OIDC_DEPLOYMENT_ID_CANVAS)),
+                StringUtils.trimToNull(req.getParameter(OIDC_DEPLOYMENT_ID)),
+                StringUtils.trimToNull(req.getParameter(OIDC_LTI_STORAGE_TARGET))
         );
+        // Demo audience: an explicit choice (from the chooser page) wins over one baked into the target link.
+        String requested = DemoAudience.normalize(req.getParameter(DemoAudience.PARAM));
+        this.demoAudience = requested != null ? requested : DemoAudience.fromTargetLinkUri(this.targetLinkUri);
+    }
+
+    public String getDemoAudience() {
+        return demoAudience;
+    }
+
+    public void setDemoAudience(String demoAudience) {
+        this.demoAudience = DemoAudience.normalize(demoAudience);
     }
 
     public String getIss() {
