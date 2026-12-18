@@ -40,3 +40,6 @@ application-local*.properties
 /application.yml
 # editor settings
 /.vscode/
+
+# Long command output that agents save while they work, never committed
+.agent-scratch/
