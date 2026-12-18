@@ -28,10 +28,10 @@ public class ApiOneUseToken extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "token_id", nullable = false)
+    @Column(nullable = false)
     private long tokenId;
 
-    @Column(name = "token", nullable = false, length = 4096)
+    @Column(nullable = false, length = 4096)
     private String token;
 
     protected ApiOneUseToken() {

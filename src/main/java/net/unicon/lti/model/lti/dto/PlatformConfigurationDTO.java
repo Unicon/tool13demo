@@ -12,13 +12,20 @@
  */
 package net.unicon.lti.model.lti.dto;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectWriter;
+import java.io.Serial;
+import java.io.Serializable;
+
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectWriter;
 
 import java.util.List;
 
-public class PlatformConfigurationDTO {
+public class PlatformConfigurationDTO implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
 
     private String product_family_code;
     private String version;
@@ -66,7 +73,7 @@ public class PlatformConfigurationDTO {
         try {
             ObjectWriter ow = new ObjectMapper().writer().withDefaultPrettyPrinter();
             return ow.writeValueAsString(this);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return "PlatformConfigurationDTO could not be serialized";
         }
     }

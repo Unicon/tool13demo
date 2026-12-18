@@ -34,25 +34,23 @@ import java.util.Set;
 public class LtiContextEntity extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "context_id", nullable = false)
+    @Column(nullable = false)
     private long contextId;
     @Basic
-    @Column(name = "context_key", nullable = false, length = 4096)
+    @Column(nullable = false, length = 4096)
     private String contextKey;
     @Basic
-    @Column(name = "title", length = 4096)
+    @Column(length = 4096)
     private String title;
     @Basic
-    @Column(name = "context_memberships_url", length = 4096)
+    @Column(length = 4096)
     private String context_memberships_url;
     @Basic
-    @Column(name = "lineitems", length = 4096)
+    @Column(length = 4096)
     private String lineitems;
     @Lob
-    @Column(name = "json")
     private String json;
     @Lob
-    @Column(name = "settings")
     private String settings;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

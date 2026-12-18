@@ -33,10 +33,10 @@ import java.util.Set;
 public class LtiLinkEntity extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "link_id", nullable = false)
+    @Column(nullable = false)
     private long linkId;
     @Basic
-    @Column(name = "lti_link_id", length = 256)
+    @Column(length = 256)
     private String ltiLinkId;
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "tool_link_id")

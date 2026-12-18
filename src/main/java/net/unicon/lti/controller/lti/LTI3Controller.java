@@ -17,6 +17,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.SignatureException;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import net.unicon.lti.exceptions.ConnectionException;
 import net.unicon.lti.exceptions.DataServiceException;
 import net.unicon.lti.model.LtiLinkEntity;
@@ -29,17 +30,17 @@ import net.unicon.lti.service.app.APIJWTService;
 import net.unicon.lti.service.lti.DeepLinkService;
 import net.unicon.lti.service.lti.LTIDataService;
 import net.unicon.lti.service.lti.LTIJWTService;
+import net.unicon.lti.utils.DemoAudience;
 import net.unicon.lti.utils.LtiStrings;
 import net.unicon.lti.utils.TextConstants;
 import net.unicon.lti.utils.lti.LTI3Request;
-import org.apache.commons.lang3.StringUtils;
+import net.unicon.lti.utils.lti.LtiLinkUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -51,31 +52,25 @@ import java.util.List;
  * Everything that arrives here is filtered first by the LTI3OAuthProviderProcessingFilter
  */
 @Controller
-@Scope("session")
 @RequestMapping("/lti3")
+@RequiredArgsConstructor
 public class LTI3Controller {
 
     static final Logger log = LoggerFactory.getLogger(LTI3Controller.class);
 
-    @Autowired
-    LTIJWTService ltijwtService;
+    private final LTIJWTService ltijwtService;
 
-    @Autowired
-    APIJWTService apiJWTService;
+    private final APIJWTService apiJWTService;
 
-    @Autowired
-    LtiLinkRepository ltiLinkRepository;
+    private final LtiLinkRepository ltiLinkRepository;
 
-    @Autowired
-    LTIDataService ltiDataService;
+    private final LTIDataService ltiDataService;
 
-    @Autowired
-    DeepLinkService deepLinkService;
+    private final DeepLinkService deepLinkService;
 
-    @Autowired
-    LtiContextRepository ltiContextRepository;
+    private final LtiContextRepository ltiContextRepository;
 
-    @RequestMapping({"", "/"})
+    @RequestMapping(value = {"", "/"}, method = {RequestMethod.GET, RequestMethod.POST})
     public String lti3(HttpServletRequest req, Model model) throws DataServiceException, ConnectionException {
         //There is a filter LTI3OAuthProviderProcessingFilter.java that is executed before this.
         //Some security checks are performed there.
@@ -105,6 +100,7 @@ public class LTI3Controller {
             }
             model.addAttribute("id_token", id_token);
             model.addAttribute("ltiStorageTarget", nonceState.getLtiStorageTarget());
+            model.addAttribute(DemoAudience.MODEL_ATTRIBUTE, DemoAudience.normalize(stateClaims.getBody().get(DemoAudience.STATE_CLAIM, String.class)));
 
 
             //We need to get the PlatformDeployment based on the iss, clientId and ltiDeploymentId
@@ -132,7 +128,7 @@ public class LTI3Controller {
         return "nonceStateCheck";
     }
 
-    @RequestMapping("/stateNonceChecked")
+    @RequestMapping(value = "/stateNonceChecked", method = {RequestMethod.GET, RequestMethod.POST})
     public String lti3checked(HttpServletRequest req, Model model) throws DataServiceException, ConnectionException {
         //There is a filter LTI3OAuthProviderProcessingFilterStateNonceChecked.java that is executed before this.
         //Some security checks, the processing of the LTIRequest as an object
@@ -197,17 +193,22 @@ public class LTI3Controller {
             // processing it here to generate the right answer.
             if (ltiDataService.getDemoMode()) {
                 model.addAttribute("lti3Request", lti3Request);
-                String link = lti3Request.getLtiTargetLinkUrl().substring(lti3Request.getLtiTargetLinkUrl().lastIndexOf("?link=") + 6);
-                if (StringUtils.isNotBlank(link)) {
+                model.addAttribute("id_token", id_token); // Already validated by the filter; the pages show its decoded claims.
+                String demoAudience = DemoAudience.normalize(claims.getBody().get(DemoAudience.STATE_CLAIM, String.class));
+                boolean clientAudience = DemoAudience.isClient(demoAudience);
+                model.addAttribute(DemoAudience.MODEL_ATTRIBUTE, demoAudience);
+                String link = LtiLinkUtils.linkParameter(lti3Request.getLtiTargetLinkUrl()).orElse(null);
+                if (link != null) {
                     List<LtiLinkEntity> linkEntity = ltiLinkRepository.findByLtiLinkIdAndToolLinkToolLinkIdAndContext(lti3Request.getLtiLinkId(), link, lti3Request.getContext());
-                    log.debug("Searching for link " + link + " in the context Key " + lti3Request.getContext().getContextKey() + " And id " + lti3Request.getContext().getContextId());
+                    log.debug("Searching for link {} in context {}", link, lti3Request.getLtiContextId());
                     if (linkEntity.size() > 0) {
                         model.addAttribute(TextConstants.HTML_CONTENT, linkEntity.get(0).createHtmlFromLink());
+                        model.addAttribute("toolLink", linkEntity.get(0).getToolLink());
                     } else {
-                        model.addAttribute(TextConstants.HTML_CONTENT, "<b> No element was found for that context and linkKey</b>");
+                        model.addAttribute(TextConstants.HTML_CONTENT, "No element was found for that context and linkKey");
                     }
                 } else {
-                    model.addAttribute(TextConstants.HTML_CONTENT, "<b> No element was requested or it doesn't exists </b>");
+                    model.addAttribute(TextConstants.HTML_CONTENT, "No element was requested or it doesn't exist");
                 }
                 String advantageToken = apiJWTService.buildJwt(
                         false,
@@ -222,10 +223,10 @@ public class LTI3Controller {
                     model.addAttribute("nonce", expected_nonce);
                     model.addAttribute("token", token);
                     model.addAttribute("id_token", id_token);
-                    return "lti3DeepLink";
+                    return clientAudience ? "clientDeepLink" : "lti3DeepLink";
                 }
                 ltiDataService.getRepos().nonceStateRepository.deleteById(expected_nonce);
-                return "lti3Result";
+                return clientAudience ? "clientLanding" : "lti3Result";
             } else {
                 String oneTimeToken = apiJWTService.buildJwt(
                         true,

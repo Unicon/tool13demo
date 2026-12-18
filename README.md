@@ -22,11 +22,11 @@ Everyday Use
 
 Build
 -----
-This will produce a lti13demo.jar file in the *target* directory
+This runs the unit tests and produces a lti13demo-0.2-SNAPSHOT.jar file in the *target* directory
 
-    mvn clean install 
+    mvn clean install
 
-note, to avoid some test errors if those happen, try
+To build faster without running the tests:
 
     mvn install -DskipTests=true
 
@@ -45,14 +45,14 @@ Instructions to Start from Scratch
 ----------------------------------
 Prerequisites
 -------------
-- Install Java 17 (the `java.version` in `pom.xml`).
-- Install Maven
+- Install Java 25 (the `java.version` in `pom.xml`).
+- Maven 3.9 or newer, or use the bundled `./mvnw` (it downloads Maven 3.9.16 the first time it runs).
 - Install MySQL (optional for local development, see the H2 note under "Creating the database")
 
 Creating the database
 ---------------------
 Connect to your mysql server and use your values on YOURDATABASE, YOURDATABASEUSERNAME, YOURDATABASEUSERPASSWORD Set the right
-values in the properties file. This code was last tested with MySQL version 8.0.28.
+values in the properties file. This code was last tested with MySQL 8.0.45, MySQL Connector/J 26.10.0 and Spring Boot 4.2.0.
 
 `mysql> create database YOURDATABASE DEFAULT CHARACTER SET utf8 ; Query OK, 1 row affected (0.00 sec)`
 
@@ -71,6 +71,10 @@ spring.datasource.password=
 spring.jpa.hibernate.ddl-auto=update
 spring.liquibase.enabled=false
 ```
+
+H2 is only a test dependency, so include the test classpath when you run the app with it:
+
+    mvn spring-boot:run -Dspring-boot.run.useTestClasspath=true
 
 Keep in mind that the database is wiped every time the application restarts. The platform registrations seeded from
 `src/main/resources/data/platform_deployment/*.json` are reloaded on startup, but anything you registered through the
@@ -141,6 +145,27 @@ Tailscale Funnel provides that: Tailscale terminates TLS on port 443 with a vali
 
 `tailscale funnel status` shows the current configuration. Any other tunnel (ngrok and similar) works the same way: point it
 at the local port and use the public https URL in the platform registration.
+
+Client and Technical Demos
+--------------------------
+With `lti13.demoMode=true`, each launch can be shown to one of two audiences:
+
+- **Client demo**: runs the full LTI launch, including the cookieless state and nonce checks, without stopping on the
+  "Behind the Scenes" pages. It lands on a page that looks like a content tool (course name, the launched item, and
+  roster and grade links for instructors). Deep linking shows a simple content picker.
+- **Technical walkthrough**: the original experience. It pauses at each step and shows the ID token and the deep-linking JWT.
+
+The audience is chosen in this order:
+
+1. A `demo_audience=client` or `demo_audience=technical` query parameter on the target link URI. For example, set up one
+   course link to `https://yourtool/lti3?demo_audience=client` and another to `?demo_audience=technical`.
+2. `lti13.defaultDemoAudience` in the properties file.
+3. Otherwise, a chooser page at the start of the launch asks.
+
+The choice is stored in the signed state JWT, so it survives the round trip to the LMS without cookies.
+
+Sample content for deep linking is loaded from `src/main/resources/data/tool_link/*.json` at startup when the
+`tool_link` table is empty.
 
 Registering a Platform Deployment
 ---------------------------------

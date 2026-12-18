@@ -12,16 +12,23 @@
  */
 package net.unicon.lti.model.lti.dto;
 
+import java.io.Serial;
+import java.io.Serializable;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectWriter;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectWriter;
 
 import java.util.List;
 import java.util.Map;
 
-public class ToolConfigurationDTO {
+public class ToolConfigurationDTO implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
 
     private String domain;
     private List<String> secondary_domains;
@@ -114,7 +121,7 @@ public class ToolConfigurationDTO {
         try {
             ObjectWriter ow = new ObjectMapper().writer().withDefaultPrettyPrinter();
             return ow.writeValueAsString(this);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return "ToolConfigurationDTO{" +
                     "domain='" + domain + '\'' +
                     ", secondary_domains=" + secondary_domains +

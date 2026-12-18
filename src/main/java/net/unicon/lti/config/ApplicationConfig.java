@@ -12,10 +12,10 @@
  */
 package net.unicon.lti.config;
 
+import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ArrayUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
 import org.springframework.core.env.ConfigurableEnvironment;
@@ -29,6 +29,7 @@ import jakarta.annotation.PreDestroy;
  * merges config settings from spring and local application config
  */
 @Component
+@RequiredArgsConstructor
 public class ApplicationConfig implements ApplicationContextAware {
 
     static final Logger log = LoggerFactory.getLogger(ApplicationConfig.class);
@@ -39,13 +40,11 @@ public class ApplicationConfig implements ApplicationContextAware {
     private static ApplicationContext context;
     private static ApplicationConfig config;
 
-    @Autowired
-    ConfigurableEnvironment env;
+    private final ConfigurableEnvironment env;
 
     @PostConstruct
     public void init() {
         log.info("INIT");
-        env.setActiveProfiles("dev", "test");
         synchronized (configLock) {
             config = this;
         }

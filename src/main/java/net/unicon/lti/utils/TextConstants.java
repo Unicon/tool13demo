@@ -10,7 +10,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package net.unicon.lti.utils;
 
 public class TextConstants {
@@ -22,7 +21,6 @@ public class TextConstants {
         throw new IllegalStateException("Utility class");
     }
 
-    public static final String TOKEN = "Token - ";
     public static final String NO_ADVANTAGE_TOKEN = "noAdvantageToken";
     public static final String ADVANTAGE_TOKEN = "advantageToken";
     public static final String NO_SESSION_VALUES = "noSessionValues";

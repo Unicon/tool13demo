@@ -1,5 +1,6 @@
 package net.unicon.lti.utils.lti;
 
+import net.unicon.lti.utils.DemoAudience;
 import com.google.common.collect.Iterables;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
@@ -16,8 +17,9 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
-import org.springframework.context.annotation.Configuration;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -31,6 +33,8 @@ import java.util.Date;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.Mockito.when;
 
@@ -43,11 +47,6 @@ public class LtiOidcUtilsTest {
 
     @Mock
     LoginInitiationDTO loginInitiationDTO;
-
-    @Configuration
-    static class ContextConfiguration {
-
-    }
 
     @BeforeEach()
     public void setUp() {
@@ -68,6 +67,7 @@ public class LtiOidcUtilsTest {
             when(platformDeployment.getClientId()).thenReturn("client-id");
             when(loginInitiationDTO.getIss()).thenReturn("test-iss");
             when(loginInitiationDTO.getTargetLinkUri()).thenReturn("target-link-uri");
+            when(loginInitiationDTO.getDemoAudience()).thenReturn(DemoAudience.CLIENT);
             Map<String, String> authRequestMap = Collections.singletonMap("nonce", "nonce-value");
             topDateTimeUtilMock.when(() -> LocalDateTime.now(ZoneId.of("Z"))).thenReturn(currentLocalDate);
 
@@ -87,6 +87,7 @@ public class LtiOidcUtilsTest {
             assertEquals("client-id", ltiTokenClaims.get("clientId"));
             assertEquals("deployment-id", ltiTokenClaims.get("ltiDeploymentId"));
             assertEquals("/oidc/login_initiations", ltiTokenClaims.get("controller"));
+            assertEquals(DemoAudience.CLIENT, ltiTokenClaims.get(DemoAudience.STATE_CLAIM));
             // Dates are equal to the nearest minute
             assertEquals(DateUtils.round(Date.from(currentLocalDate.plusHours(1).toInstant(ZoneOffset.UTC)), Calendar.MINUTE), DateUtils.round(ltiTokenClaims.getExpiration(), Calendar.MINUTE));
             assertEquals(DateUtils.round(Date.from(currentLocalDate.toInstant(ZoneOffset.UTC)), Calendar.MINUTE), DateUtils.round(ltiTokenClaims.getNotBefore(), Calendar.MINUTE));
@@ -95,6 +96,23 @@ public class LtiOidcUtilsTest {
         } catch (GeneralSecurityException e) {
             fail("GeneralSecurityException should not be thrown.");
         }
+    }
+
+    @Test
+    public void testGenerateStateWithUnsupportedKey() {
+        when(ltiDataService.getOwnPrivateKey()).thenReturn("-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----");
+        Map<String, String> authRequestMap = Collections.singletonMap("nonce", "nonce-value");
+        assertThrows(GeneralSecurityException.class,
+                () -> LtiOidcUtils.generateState(ltiDataService, authRequestMap, loginInitiationDTO, "client-id", "deployment-id", "nonce-value"));
+    }
+
+    @Test
+    public void testConstructorThrows() throws Exception {
+        Constructor<LtiOidcUtils> constructor = LtiOidcUtils.class.getDeclaredConstructor();
+        constructor.setAccessible(true);
+        InvocationTargetException e = assertThrows(InvocationTargetException.class, constructor::newInstance);
+        assertInstanceOf(IllegalStateException.class, e.getCause());
+        assertEquals("Utility class", e.getCause().getMessage());
     }
 
 }
