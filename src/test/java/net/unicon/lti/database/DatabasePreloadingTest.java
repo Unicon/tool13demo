@@ -5,10 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import net.unicon.lti.model.LtiContextEntity;
 import net.unicon.lti.model.LtiUserEntity;
 import net.unicon.lti.model.PlatformDeployment;
+import net.unicon.lti.model.ToolLink;
 import net.unicon.lti.repository.AllRepositories;
 import net.unicon.lti.repository.LtiContextRepository;
 import net.unicon.lti.repository.LtiUserRepository;
 import net.unicon.lti.repository.PlatformDeploymentRepository;
+import net.unicon.lti.repository.ToolLinkRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -29,6 +31,8 @@ public class DatabasePreloadingTest {
     @Mock private LtiContextRepository ltiContextRepository;
     @Mock private PlatformDeploymentResourceService platformDeploymentResourceService;
     @Mock private LtiUserEntityResourceService ltiUserEntityResourceService;
+    @Mock private ToolLinkRepository toolLinkRepository;
+    @Mock private ToolLinkResourceService toolLinkResourceService;
     @Mock private PlatformDeploymentResourceServiceTest platformDeploymentResourceServiceTest;
     @Mock private LtiUserEntityResourceServiceTest ltiUserEntityResourceServiceTest;
     @Mock private LtiContextEntityResourceServiceTest ltiContextEntityResourceServiceTest;
@@ -52,7 +56,8 @@ public class DatabasePreloadingTest {
     }
 
     private DatabasePreload preload() {
-        return new DatabasePreload(ltiUserRepository, platformDeploymentRepository, platformDeploymentResourceService, ltiUserEntityResourceService);
+        return new DatabasePreload(ltiUserRepository, platformDeploymentRepository, platformDeploymentResourceService, ltiUserEntityResourceService,
+                toolLinkRepository, toolLinkResourceService);
     }
 
     private DatabasePreloadTest preloadTest() {
@@ -92,6 +97,29 @@ public class DatabasePreloadingTest {
         preload().init();
         verify(platformDeploymentRepository, never()).save(any());
         verifyNoInteractions(ltiUserRepository, platformDeploymentResourceService, ltiUserEntityResourceService);
+    }
+
+    @Test
+    public void preloadSeedsTheSampleContentWhenThereIsNone() throws Exception {
+        ToolLink toolLink = new ToolLink("bio-1-1", "title", "description", false, null);
+        when(platformDeploymentRepository.count()).thenReturn(3L);
+        when(toolLinkRepository.count()).thenReturn(0L);
+        when(toolLinkResourceService.getResources(ToolLink.class)).thenReturn(Set.of(toolLink));
+
+        preload().init();
+
+        verify(toolLinkRepository).save(toolLink);
+    }
+
+    @Test
+    public void preloadLeavesExistingSampleContentAlone() throws Exception {
+        when(platformDeploymentRepository.count()).thenReturn(3L);
+        when(toolLinkRepository.count()).thenReturn(5L);
+
+        preload().init();
+
+        verify(toolLinkRepository, never()).save(any());
+        verifyNoInteractions(toolLinkResourceService);
     }
 
     @Test
